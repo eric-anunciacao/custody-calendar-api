@@ -28,22 +28,16 @@ custody-calendar-api/
 
 ## Regras de Negócio Aplicadas
 
--   **Finais de semana:** alternância entre `PAI` e `MÃE`, iniciando na sexta-feira e indo até domingo. Quando há feriado em algum dia do fim de semana, o bloco de final de semana é quebrado em trechos contíguos ao redor do feriado para manter a ordenação cronológica exata na planilha.
-    
--   **Feriados (dentro e fora de finais de semana):** todos os feriados fora das férias e fora do período de Natal são exibidos explicitamente na planilha, avançando a fila de alternância (`PAI` / `MÃE`) na ordem cronológica válida do ano. Feriados que caem dentro dos períodos de férias são ignorados.
-    
--   **Dia das Mães e Dia dos Pais:** quando a data comemorativa não cai no final de semana do genitor correspondente, é gerado um ajuste pontual no dia para o genitor da data, sem alterar o restante do final de semana.
-    
--   **Férias (janeiro e julho):** períodos de **01 a 15** e **16 a 31** em janeiro e julho. Feriados dentro das férias são ignorados; aniversários e o Natal sobrepõem o período conforme a regra específica.
-    
--   **Aniversários (`owner`: `PAI`, `MÃE` ou `FILHO`):**
-    -   `PAI`: responsável `PAI`.
-    -   `MÃE`: responsável `MÃE`.
-    -   `FILHO`: alternância pela paridade do ano base (anos pares com `MÃE`; anos ímpares com `PAI`).
-        
--   **Natal (24 a 26/12):** segue a paridade do ano base (anos pares com `MÃE`; anos ímpares com `PAI`) e sobrepõe as demais regras no período (incluindo o bloqueio de finais de semana e feriados que coincidam com o intervalo do Natal).
-    
--   **Formatação e ordenação da planilha:** os eventos são ordenados cronologicamente e os itens com destaque/sobreposição mantêm a mesma tipografia, tamanho de fonte e alinhamento das demais linhas da planilha, diferenciando-se apenas pela coloração de destaque. Para exportação em PDF/impressão em paisagem, o formato **Tabloide** (`11" × 17"`) oferece maior largura útil para as colunas da tabela.
+* **Finais de semana:** alternância entre `PAI` e `MÃE`, iniciando na sexta-feira e indo até domingo. Quando há feriado ou ajuste pontual (como Dia das Mães ou Dia dos Pais) em algum dia do fim de semana, o bloco é quebrado em trechos contíguos para manter a ordenação cronológica exata na planilha. Após o encerramento das férias (em fevereiro e agosto), o primeiro final de semana fica com o genitor oposto ao que permaneceu no 2º período das férias.
+* **Feriados (dentro e fora de finais de semana):** todos os feriados fora das férias e fora do período de Natal são exibidos explicitamente na planilha, avançando a fila de alternância (`PAI` / `MÃE`) na ordem cronológica válida do ano. Feriados que caem dentro dos períodos de férias são ignorados.
+* **Dia das Mães e Dia dos Pais:** quando a data comemorativa não cai no final de semana do genitor correspondente, é gerado um ajuste pontual no dia para o genitor da data, quebrando o bloco do final de semana sem alterar os demais dias.
+* **Férias (janeiro e julho):** períodos de **01 a 15** e **16 a 31** em janeiro e julho. Quem permanece no 2º período de janeiro (16 a 31) fica de **01 a 15 de julho**, e quem fica no 1º período de janeiro (01 a 15) fica de **16 a 31 de julho**. Quando há aniversários dentro do período de férias, o bloco é dividido em trechos contíguos para que os aniversários apareçam na ordem cronológica. Feriados nas férias são ignorados.
+* **Aniversários (`owner`: `PAI`, `MÃE` ou `FILHO`):**
+  * `PAI`: responsável `PAI`.
+  * `MÃE`: responsável `MÃE`.
+  * `FILHO`: alternância pela paridade do ano base (ajuste aqui conforme a sua regra atual: anos pares com `PAI` e anos ímpares com `MÃE`, ou vice-versa).
+* **Natal (24 a 26/12):** segue a regra de paridade do ano base e sobrepõe as demais regras no período (incluindo o bloqueio de finais de semana e feriados que coincidam com o intervalo do Natal).
+* **Formatação e ordenação da planilha:** os eventos são ordenados cronologicamente e os itens com destaque/sobreposição mantêm a mesma tipografia, tamanho de fonte e alinhamento das demais linhas da planilha, diferenciando-se apenas pela coloração de destaque. Para exportação em PDF/impressão em paisagem, o formato **Tabloide** (`11" × 17"`) oferece maior largura útil para as colunas da tabela.
     
 
 > **Nota:** confira sempre as cláusulas do acordo/termo judicial vigente (horários de retirada e devolução, Réveillon, férias e exceções locais) antes de utilizar a planilha oficialmente.

@@ -49,8 +49,17 @@ func (o BirthdayOwner) AssignedParent(year int) Parent {
 	case BirthdayOwnerMother:
 		return ParentMother
 	default:
-		return ParentForEvenOddYear(year)
+		return BirthdayParentForEvenOddYear(year)
 	}
+}
+
+// BirthdayParentForEvenOddYear retorna o responsável pela data de aniversário dos filhos conforme a paridade do ano:
+// anos pares -> Pai; anos ímpares -> Mãe.
+func BirthdayParentForEvenOddYear(year int) Parent {
+	if year%2 == 0 {
+		return ParentFather
+	}
+	return ParentMother
 }
 
 type EventType string

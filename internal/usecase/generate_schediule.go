@@ -50,7 +50,6 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 	firstHoliday := normalizeParentOrDefault(input.FirstHolidayParent, domain.ParentFather)
 	reveillonParent := normalizeParentOrDefault(input.ReveillonParent, domain.ParentFather)
 	otherReveillonParent := reveillonParent.Next()
-	birthdayParent := domain.ParentForEvenOddYear(input.Year)
 
 	// indexa feriados normalizados por YYYY-MM-DD
 	holidayMap := make(map[string]domain.Holiday, len(input.Holidays))
@@ -85,8 +84,8 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 	// Julho: quem ficou no 2° período de janeiro (16-31) fica de 01 a 15/07; quem ficou no 1° (01-15) fica de 16 a 31/07
 	janFirstHalfParent := reveillonParent
 	janSecondHalfParent := otherReveillonParent
-	julyFirstHalfParent := janSecondHalfParent
-	julySecondHalfParent := janFirstHalfParent
+	julyFirstHalfParent := janFirstHalfParent
+	julySecondHalfParent := janSecondHalfParent
 
 	vacationParentFor := func(d time.Time) (domain.Parent, string, bool) {
 		switch d.Month() {
@@ -108,36 +107,44 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 	var events []domain.CalendarEvent
 
 	// 1. Registra blocos de férias (feriados dentro das férias são ignorados; aniversários sobrepõem o dia)
-	events = append(events,
-		domain.CalendarEvent{
-			StartDate: time.Date(input.Year, time.January, 1, 0, 0, 0, 0, loc),
-			EndDate:   time.Date(input.Year, time.January, 15, 0, 0, 0, 0, loc),
-			Type:      domain.EventTypeVacationBlock,
-			Title:     "Férias de Janeiro (01 a 15)",
-			Assigned:  janFirstHalfParent,
-			Notes:     "Feriados nas férias ignorados; aniversários sobrepõem apenas o dia",
-		}, domain.CalendarEvent{
-			StartDate: time.Date(input.Year, time.January, 16, 0, 0, 0, 0, loc),
-			EndDate:   time.Date(input.Year, time.January, 31, 0, 0, 0, 0, loc),
-			Type:      domain.EventTypeVacationBlock,
-			Title:     "Férias de Janeiro (16 a 31)",
-			Assigned:  janSecondHalfParent,
-			Notes:     "Feriados nas férias ignorados; aniversários sobrepõem apenas o dia",
-		}, domain.CalendarEvent{
-			StartDate: time.Date(input.Year, time.July, 1, 0, 0, 0, 0, loc),
-			EndDate:   time.Date(input.Year, time.July, 15, 0, 0, 0, 0, loc),
-			Type:      domain.EventTypeVacationBlock,
-			Title:     "Férias de Julho (01 a 15)",
-			Assigned:  julyFirstHalfParent,
-			Notes:     "Feriados nas férias ignorados; aniversários sobrepõem apenas o dia",
-		}, domain.CalendarEvent{
-			StartDate: time.Date(input.Year, time.July, 16, 0, 0, 0, 0, loc),
-			EndDate:   time.Date(input.Year, time.July, 31, 0, 0, 0, 0, loc),
-			Type:      domain.EventTypeVacationBlock,
-			Title:     "Férias de Julho (16 a 31)",
-			Assigned:  julySecondHalfParent,
-			Notes:     "Feriados nas férias ignorados; aniversários sobrepõem apenas o dia",
-		})
+	vacationNotes := "Feriados nas férias ignorados; aniversários sobrepõem apenas o dia"
+
+	uc.appendVacationBlockWithBirthdays(
+		&events,
+		time.Date(input.Year, time.January, 1, 0, 0, 0, 0, loc),
+		time.Date(input.Year, time.January, 15, 0, 0, 0, 0, loc),
+		janFirstHalfParent,
+		"Férias de Janeiro (01 a 15)",
+		vacationNotes,
+		birthdayMap,
+	)
+	uc.appendVacationBlockWithBirthdays(
+		&events,
+		time.Date(input.Year, time.January, 16, 0, 0, 0, 0, loc),
+		time.Date(input.Year, time.January, 31, 0, 0, 0, 0, loc),
+		janSecondHalfParent,
+		"Férias de Janeiro (16 a 31)",
+		vacationNotes,
+		birthdayMap,
+	)
+	uc.appendVacationBlockWithBirthdays(
+		&events,
+		time.Date(input.Year, time.July, 1, 0, 0, 0, 0, loc),
+		time.Date(input.Year, time.July, 15, 0, 0, 0, 0, loc),
+		julyFirstHalfParent,
+		"Férias de Julho (01 a 15)",
+		vacationNotes,
+		birthdayMap,
+	)
+	uc.appendVacationBlockWithBirthdays(
+		&events,
+		time.Date(input.Year, time.July, 16, 0, 0, 0, 0, loc),
+		time.Date(input.Year, time.July, 31, 0, 0, 0, 0, loc),
+		julySecondHalfParent,
+		"Férias de Julho (16 a 31)",
+		vacationNotes,
+		birthdayMap,
+	)
 
 	// 2. Registra aniversários:
 	// - PAI -> responsável PAI
@@ -191,6 +198,7 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 
 	// Natal: 24/12 às 09:00 até 26/12 às 09:00 — sobrepõe todas as outras regras
 	// Anos pares: Mãe | Anos ímpares: Pai (mesma lógica de paridade do acordo)
+	parentForEvenOddYear := domain.ParentForEvenOddYear(input.Year)
 	christmasStart := time.Date(input.Year, time.December, 24, 0, 0, 0, 0, loc)
 	christmasEnd := time.Date(input.Year, time.December, 25, 0, 0, 0, 0, loc)
 	events = append(events, domain.CalendarEvent{
@@ -198,7 +206,7 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 		EndDate:    christmasEnd,
 		Type:       domain.EventTypeHoliday,
 		Title:      "Natal",
-		Assigned:   birthdayParent,
+		Assigned:   parentForEvenOddYear,
 		Notes:      "Sobrepõe todas as demais regras no período",
 		IsOverride: true,
 	})
@@ -210,6 +218,7 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 	// Percorre o ano buscando finais de semana (sexta a domingo) fora dos meses de férias (jan/jul)
 	weekendParent := firstWeekend
 	holidayParent := firstHoliday
+	var postJanVacationSynced, postJulyVacationSynced bool
 
 	start := time.Date(input.Year, time.January, 1, 0, 0, 0, 0, loc)
 	end := time.Date(input.Year, time.December, 31, 0, 0, 0, 0, loc)
@@ -257,9 +266,20 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 				continue
 			}
 
-			// Natal (24 a 26/12) sobrepõe o final de semana quando houver interseção
+			// Natal sobrepõe o final de semana quando houver interseção
 			if isChristmasPeriod(friday) || isChristmasPeriod(saturday) || isChristmasPeriod(sunday) {
 				continue
+			}
+
+			// Garante que o primeiro final de semana após cada período de férias
+			// seja do outro genitor em relação a quem ficou na 2ª metade das férias
+			if friday.Month() == time.February && !postJanVacationSynced {
+				weekendParent = janSecondHalfParent.Next()
+				postJanVacationSynced = true
+			}
+			if friday.Month() == time.August && !postJulyVacationSynced {
+				weekendParent = julySecondHalfParent.Next()
+				postJulyVacationSynced = true
 			}
 
 			assignedWeekend := weekendParent
@@ -267,13 +287,14 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 
 			days := []time.Time{friday, saturday, sunday}
 			var holidayEvents []domain.CalendarEvent
-			hasHolidayOn := make(map[string]bool, 3)
+			hasBreakOn := make(map[string]bool, 3)
 
 			for _, day := range days {
 				k := dateKey(day)
 
 				// Dia das Mães: se não cair no fim de semana da Mãe, a Mãe fica apenas no domingo
 				if k == mothersDayKey && assignedWeekend != domain.ParentMother {
+					hasBreakOn[k] = true
 					events = append(events, domain.CalendarEvent{
 						StartDate:  day,
 						EndDate:    day,
@@ -287,6 +308,7 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 
 				// Dia das Pais: se não cair no fim de semana da Pai, o Pai fica apenas no domingo
 				if k == fathersDayKey && assignedWeekend != domain.ParentFather {
+					hasBreakOn[k] = true
 					events = append(events, domain.CalendarEvent{
 						StartDate:  day,
 						EndDate:    day,
@@ -300,7 +322,7 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 
 				// Feriado no fim de semana: exibe explicitamente e avança a alternância de feriados
 				if h, isHoliday := holidayMap[k]; isHoliday {
-					hasHolidayOn[k] = true
+					hasBreakOn[k] = true
 					hParent := holidayParent
 					holidayParent = holidayParent.Next()
 
@@ -346,7 +368,7 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 			}
 
 			for _, day := range days {
-				if hasHolidayOn[dateKey(day)] {
+				if hasBreakOn[dateKey(day)] {
 					flushWeekendSegment()
 					continue
 				}
@@ -394,4 +416,48 @@ func dateKey(t time.Time) string {
 
 func monthDayKey(m time.Month, day int) string {
 	return fmt.Sprintf("%02d-%02d", int(m), day)
+}
+
+func (uc *GenerateScheduleUseCase) appendVacationBlockWithBirthdays(
+	events *[]domain.CalendarEvent,
+	start, end time.Time,
+	assigned domain.Parent,
+	title, notes string,
+	birthdayMap map[string][]domain.Birthday,
+) {
+	hasBirthdayOn := make(map[string]bool)
+	for d := start; !d.After(end); d = d.AddDate(0, 0, 1) {
+		if len(birthdayMap[monthDayKey(d.Month(), d.Day())]) > 0 {
+			hasBirthdayOn[dateKey(d)] = true
+		}
+	}
+
+	var segStart, segPrev time.Time
+	flushSegment := func() {
+		if segStart.IsZero() {
+			return
+		}
+		*events = append(*events, domain.CalendarEvent{
+			StartDate: segStart,
+			EndDate:   segPrev,
+			Type:      domain.EventTypeVacationBlock,
+			Title:     title,
+			Assigned:  assigned,
+			Notes:     notes,
+		})
+		segStart = time.Time{}
+		segPrev = time.Time{}
+	}
+
+	for d := start; !d.After(end); d = d.AddDate(0, 0, 1) {
+		if hasBirthdayOn[dateKey(d)] {
+			flushSegment()
+			continue
+		}
+		if segStart.IsZero() {
+			segStart = d
+		}
+		segPrev = d
+	}
+	flushSegment()
 }
