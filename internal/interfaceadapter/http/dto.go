@@ -15,9 +15,10 @@ type HolidayRequest struct {
 }
 
 type BirthdayRequest struct {
-	Person string `json:"person"`
-	Month  int    `json:"month"` // 1 a 12
-	Day    int    `json:"day"`   // 1 a 31
+	Person string `json:"person"` // Ex.: "Pedro", "Isabelle", "Eric"
+	Owner  string `json:"owner"`  // "PAI", "MÃE" (ou "MAE") ou "FILHO"
+	Month  int    `json:"month"`  // 1 a 12
+	Day    int    `json:"day"`    // 1 a 31
 }
 
 type GenerateScheduleRequest struct {
@@ -54,11 +55,16 @@ func (r GenerateScheduleRequest) ToUseCaseInput(loc *time.Location) (usecase.Gen
 
 	birthdays := make([]domain.Birthday, 0, len(r.Birthdays))
 	for i, b := range r.Birthdays {
+		owner, err := parseBirthdayOwner(b.Owner)
+		if err != nil {
+			return usecase.GenerateScheduleInput{}, fmt.Errorf("aniversário na posição %d com owner inválido: %w", i, err)
+		}
 		if b.Month < 1 || b.Month > 12 || b.Day < 1 || b.Day > 31 {
 			return usecase.GenerateScheduleInput{}, fmt.Errorf("aniversário na posição %d com mês/dia inválido", i)
 		}
 		birthdays = append(birthdays, domain.Birthday{
 			Person: strings.TrimSpace(b.Person),
+			Owner:  owner,
 			Month:  time.Month(b.Month),
 			Day:    b.Day,
 		})
@@ -130,5 +136,18 @@ func parseOptionalParent(value string) (domain.Parent, error) {
 		return domain.ParentMother, nil
 	default:
 		return "", fmt.Errorf("esperado PAI ou MÃE")
+	}
+}
+
+func parseBirthdayOwner(value string) (domain.BirthdayOwner, error) {
+	switch strings.ToUpper(strings.TrimSpace(value)) {
+	case "PAI":
+		return domain.BirthdayOwnerFather, nil
+	case "MÃE", "MAE":
+		return domain.BirthdayOwnerMother, nil
+	case "FILHO", "FILHA":
+		return domain.BirthdayOwnerChild, nil
+	default:
+		return "", fmt.Errorf("esperado API, MÃE ou FILHO")
 	}
 }

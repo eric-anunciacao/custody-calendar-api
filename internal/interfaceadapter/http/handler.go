@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"net/http"
 	"strconv"
 	"time"
@@ -30,7 +31,12 @@ func NewScheduleHandler(uc *usecase.GenerateScheduleUseCase, loc *time.Location)
 }
 
 func (h *ScheduleHandler) Generate(w http.ResponseWriter, r *http.Request) {
-	defer r.Body.Close()
+	defer func(Body io.ReadCloser) {
+		err := Body.Close()
+		if err != nil {
+
+		}
+	}(r.Body)
 
 	// Limita payload a 1 MB por segurança
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
