@@ -25,6 +25,34 @@ func ParentForEvenOddYear(year int) Parent {
 	return ParentFather
 }
 
+type BirthdayOwner string
+
+const (
+	BirthdayOwnerFather BirthdayOwner = "PAI"
+	BirthdayOwnerMother BirthdayOwner = "MÃE"
+	BirthdayOwnerChild  BirthdayOwner = "FILHO"
+)
+
+func (o BirthdayOwner) IsValid() bool {
+	switch o {
+	case BirthdayOwnerFather, BirthdayOwnerMother, BirthdayOwnerChild:
+		return true
+	default:
+		return false
+	}
+}
+
+func (o BirthdayOwner) AssignedParent(year int) Parent {
+	switch o {
+	case BirthdayOwnerFather:
+		return ParentFather
+	case BirthdayOwnerMother:
+		return ParentMother
+	default:
+		return ParentForEvenOddYear(year)
+	}
+}
+
 type EventType string
 
 const (
@@ -37,6 +65,7 @@ const (
 
 type Birthday struct {
 	Person string
+	Owner  BirthdayOwner
 	Month  time.Month
 	Day    int
 }

@@ -3,7 +3,6 @@ package exporter
 import (
 	"context"
 	"fmt"
-	"strings"
 	"time"
 
 	"github.com/xuri/excelize/v2"
@@ -269,7 +268,6 @@ func (e *ExcelizeExporter) writeScheduleSheet(
 		startStr := formatDate(ev.StartDate)
 		endStr := formatDate(ev.EndDate)
 		weekdayStr := formatWeekdayRange(ev.StartDate, ev.EndDate)
-		//timeRange := formatTimeRange(ev.StartTime, ev.EndTime)
 
 		values := []any{
 			startStr,
@@ -278,7 +276,6 @@ func (e *ExcelizeExporter) writeScheduleSheet(
 			string(ev.Type),
 			ev.Title,
 			string(ev.Assigned),
-			//timeRange,
 			ev.Notes,
 		}
 
@@ -293,13 +290,13 @@ func (e *ExcelizeExporter) writeScheduleSheet(
 
 			styleToUse := styles.cell
 			switch colIdx {
-			case 0, 1, 2, 3, 6:
+			case 0, 1, 2, 3:
 				if ev.IsOverride {
 					styleToUse = styles.overrideCenter
 				} else {
 					styleToUse = styles.centerCell
 				}
-			case 4, 7:
+			case 4, 6:
 				if ev.IsOverride {
 					styleToUse = styles.overrideLeft
 				} else {
@@ -480,21 +477,6 @@ func formatWeekdayRange(start, end time.Time) string {
 		return weekdayPT(start.Weekday())
 	}
 	return fmt.Sprintf("%s a %s", weekdayPT(start.Weekday()), weekdayPT(end.Weekday()))
-}
-
-func formatTimeRange(startTime, endTime string) string {
-	s := strings.TrimSpace(startTime)
-	e := strings.TrimSpace(endTime)
-	if s != "" && e != "" {
-		return fmt.Sprintf("%s às %s", s, e)
-	}
-	if s != "" {
-		return s
-	}
-	if e != "" {
-		return e
-	}
-	return "-"
 }
 
 func weekdayPT(wd time.Weekday) string {
