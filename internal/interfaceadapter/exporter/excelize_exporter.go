@@ -235,10 +235,10 @@ func (e *ExcelizeExporter) writeScheduleSheet(
 	headers := []string{
 		"Data Início",
 		"Data Fim",
+		"Responsável",
 		"Dia da Semana",
 		"Tipo",
 		"Descrição / Evento",
-		"Responsável",
 		"Observações",
 	}
 
@@ -272,10 +272,10 @@ func (e *ExcelizeExporter) writeScheduleSheet(
 		values := []any{
 			startStr,
 			endStr,
+			string(ev.Assigned),
 			weekdayStr,
 			string(ev.Type),
 			ev.Title,
-			string(ev.Assigned),
 			ev.Notes,
 		}
 
@@ -290,19 +290,13 @@ func (e *ExcelizeExporter) writeScheduleSheet(
 
 			styleToUse := styles.cell
 			switch colIdx {
-			case 0, 1, 2, 3:
+			case 0, 1, 3, 4:
 				if ev.IsOverride {
 					styleToUse = styles.overrideCenter
 				} else {
 					styleToUse = styles.centerCell
 				}
-			case 4, 6:
-				if ev.IsOverride {
-					styleToUse = styles.overrideLeft
-				} else {
-					styleToUse = styles.cell
-				}
-			case 5:
+			case 2:
 				switch ev.Assigned {
 				case domain.ParentFather:
 					styleToUse = styles.fatherBadge
@@ -314,6 +308,12 @@ func (e *ExcelizeExporter) writeScheduleSheet(
 					} else {
 						styleToUse = styles.centerCell
 					}
+				}
+			case 5, 6:
+				if ev.IsOverride {
+					styleToUse = styles.overrideLeft
+				} else {
+					styleToUse = styles.cell
 				}
 			}
 
@@ -354,13 +354,13 @@ func (e *ExcelizeExporter) writeScheduleSheet(
 	}
 
 	colWidths := map[string]float64{
-		"A": 14,
-		"B": 14,
-		"C": 18,
-		"D": 22,
-		"E": 38,
-		"F": 15,
-		"G": 48,
+		"A": 12,
+		"B": 12,
+		"C": 12,
+		"D": 16,
+		"E": 22,
+		"F": 62,
+		"G": 70,
 	}
 	for col, width := range colWidths {
 		if err := f.SetColWidth(mainSheetName, col, col, width); err != nil {

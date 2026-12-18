@@ -25,8 +25,10 @@ func main() {
 		loc = time.UTC
 	}
 
-	excelExporter := exporter.NewExcelizeExporter()
-	scheduleUC := usecase.NewGenerateScheduleUseCase(excelExporter)
+	scheduleUC := usecase.NewGenerateScheduleUseCase(map[usecase.ExportFormat]usecase.ScheduleExporter{
+		usecase.ExportFormatXLSX: exporter.NewExcelizeExporter(),
+		usecase.ExportFormatHTML: exporter.NewHTMLExporter(),
+	})
 	scheduleHandler := adapterhttp.NewScheduleHandler(scheduleUC, loc)
 
 	httpSrv := server.NewHTTPServer(server.Config{

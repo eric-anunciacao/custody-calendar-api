@@ -148,6 +148,6 @@ func parseBirthdayOwner(value string) (domain.BirthdayOwner, error) {
 	case "FILHO", "FILHA":
 		return domain.BirthdayOwnerChild, nil
 	default:
-		return "", fmt.Errorf("esperado API, MÃE ou FILHO")
+		return "", fmt.Errorf("esperado PAI, MÃE ou FILHO")
 	}
 }

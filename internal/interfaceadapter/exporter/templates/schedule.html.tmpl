@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cronograma de Convivência e Guarda - {{ .Year }}</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --text: #1e293b;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --input-border: #cbd5e1;
+      --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+      --focus-ring: rgba(37, 99, 235, 0.15);
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --father-bg: #dbeafe;
+      --father-text: #1e40af;
+      --mother-bg: #fce7f3;
+      --mother-text: #9d174d;
+      --ferias-bg: #dcfce7;
+      --ferias-text: #166534;
+      --feriado-bg: #fef3c7;
+      --feriado-text: #92400e;
+      --aniv-bg: #f3e8ff;
+      --aniv-text: #6b21a8;
+      --fds-bg: #f1f5f9;
+      --fds-text: #475569;
+    }
+
+    :root[data-theme="dark"] {
+      --bg: #0b1120;
+      --surface: #111827;
+      --surface-alt: #1e293b;
+      --text: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --input-border: #475569;
+      --shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+      --focus-ring: rgba(96, 165, 250, 0.25);
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --father-bg: #1e3a8a;
+      --father-text: #bfdbfe;
+      --mother-bg: #831843;
+      --mother-text: #fbcfe8;
+      --ferias-bg: #14532d;
+      --ferias-text: #bbf7d0;
+      --feriado-bg: #78350f;
+      --feriado-text: #fde68a;
+      --aniv-bg: #581c87;
+      --aniv-text: #e9d5ff;
+      --fds-bg: #334155;
+      --fds-text: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      padding: 24px;
+      line-height: 1.5;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .container { max-width: 100%; margin: 0 auto; }
+
+    header {
+      background: var(--surface);
+      padding: 24px;
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      margin-bottom: 20px;
+      border: 1px solid var(--border);
+    }
+
+    header h1 { font-size: 1.5rem; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+    header p { color: var(--text-muted); font-size: 0.925rem; }
+
+    .summary-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stats { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .stat-card {
+      background: var(--bg);
+      padding: 6px 14px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      border: 1px solid var(--border);
+    }
+
+    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+    .btn {
+      padding: 8px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      font-size: 0.875rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .btn:hover { background: var(--surface-alt); }
+    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .btn-primary:hover { background: var(--primary-hover); }
+
+    .table-card {
+      background: var(--surface);
+      border-radius: 12px;
+      box-shadow: var(--shadow);
+      border: 1px solid var(--border);
+      overflow: hidden;
+    }
+
+    .table-wrapper { overflow-x: auto; }
+
+    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem; }
+    thead { background: var(--surface-alt); position: sticky; top: 0; z-index: 10; }
+
+    th {
+      padding: 12px 14px;
+      font-weight: 600;
+      color: var(--text);
+      border-bottom: 2px solid var(--border);
+      white-space: nowrap;
+      vertical-align: top;
+    }
+
+    .filter-row th { padding: 8px 10px; background: var(--surface-alt); border-bottom: 1px solid var(--border); }
+
+    .filter-input, .filter-select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--input-border);
+      border-radius: 6px;
+      font-size: 0.8rem;
+      color: var(--text);
+      background: var(--surface);
+      outline: none;
+    }
+
+    .filter-input:focus, .filter-select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--focus-ring);
+    }
+
+    td {
+      padding: 11px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+      white-space: nowrap;
+      height: 46px;
+    }
+
+    th:nth-child(6), td:nth-child(6) { min-width: 420px; }
+    th:nth-child(7), td:nth-child(7) { min-width: 520px; }
+    tbody tr:hover { background-color: var(--surface-alt); }
+    tbody tr:last-child td { border-bottom: none; }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 9999px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+
+    .badge-father { background: var(--father-bg); color: var(--father-text); }
+    .badge-mother { background: var(--mother-bg); color: var(--mother-text); }
+    .badge-ferias { background: var(--ferias-bg); color: var(--ferias-text); }
+    .badge-feriado { background: var(--feriado-bg); color: var(--feriado-text); }
+    .badge-aniversario { background: var(--aniv-bg); color: var(--aniv-text); }
+    .badge-fim_semana { background: var(--fds-bg); color: var(--fds-text); }
+    .nowrap { white-space: nowrap; }
+
+    @media print {
+      :root, :root[data-theme="dark"] {
+        --bg: #fff; --surface: #fff; --surface-alt: #f8fafc;
+        --text: #1e293b; --border: #ccc; --shadow: none;
+      }
+      body { padding: 0; }
+      .filter-row, .actions { display: none; }
+      .table-card, header { border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Cronograma de Convivência e Guarda — Ano Base {{ .Year }}</h1>
+      <p>Fins de semana: Sex a Dom &nbsp;|&nbsp; Feriados nas férias ignorados &nbsp;|&nbsp; Aniversários sobrepõem o dia específico</p>
+      <div class="summary-bar">
+        <div class="stats">
+          <div class="stat-card">Exibindo: <span id="count-total">{{ .TotalCount }}</span> registros</div>
+          <div class="stat-card" style="color: var(--father-text);">PAI: <span id="count-father">{{ .FatherCount }}</span></div>
+          <div class="stat-card" style="color: var(--mother-text);">MÃE: <span id="count-mother">{{ .MotherCount }}</span></div>
+        </div>
+        <div class="actions">
+          <button class="btn" id="theme-toggle" type="button" onclick="toggleTheme()">Modo Escuro</button>
+          <button class="btn" type="button" onclick="clearFilters()">Limpar Filtros</button>
+          <button class="btn btn-primary" type="button" onclick="window.print()">Imprimir / PDF</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="table-card">
+      <div class="table-wrapper">
+        <table id="schedule-table">
+          <thead>
+            <tr>
+              <th>Data Início</th>
+              <th>Data Fim</th>
+              <th>Responsável</th>
+              <th>Dia da Semana</th>
+              <th>Tipo</th>
+              <th>Descrição / Evento</th>
+              <th>Observações</th>
+            </tr>
+            <tr class="filter-row">
+              <th><input type="text" class="filter-input" data-col="0" placeholder="Filtrar data..."></th>
+              <th><input type="text" class="filter-input" data-col="1" placeholder="Filtrar data..."></th>
+              <th>
+                <select class="filter-select" data-col="2" id="filter-responsavel">
+                  <option value="">Todos</option>
+                  <option value="PAI">PAI</option>
+                  <option value="MÃE">MÃE</option>
+                </select>
+              </th>
+              <th><input type="text" class="filter-input" data-col="3" placeholder="Filtrar dia..."></th>
+              <th>
+                <select class="filter-select" data-col="4" id="filter-tipo">
+                  <option value="">Todos</option>
+                  <option value="ANIVERSÁRIO">ANIVERSÁRIO</option>
+                  <option value="FERIADO">FERIADO</option>
+                  <option value="FÉRIAS">FÉRIAS</option>
+                  <option value="FIM DE SEMANA">FIM DE SEMANA</option>
+                </select>
+              </th>
+              <th><input type="text" class="filter-input" data-col="5" placeholder="Filtrar evento..."></th>
+              <th><input type="text" class="filter-input" data-col="6" placeholder="Filtrar obs..."></th>
+            </tr>
+          </thead>
+          <tbody id="table-body">
+            {{ range .Rows }}
+            <tr>
+              <td class="nowrap">{{ .StartDate }}</td>
+              <td class="nowrap">{{ .EndDate }}</td>
+              <td><span class="badge {{ .AssignedBadgeClass }}">{{ .Assigned }}</span></td>
+              <td class="nowrap">{{ .WeekdayLabel }}</td>
+              <td><span class="badge {{ .TypeBadgeClass }}">{{ .TypeLabel }}</span></td>
+              <td>{{ .Title }}</td>
+              <td>{{ .Notes }}</td>
+            </tr>
+            {{ end }}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const THEME_KEY = "custody-theme";
+    const root = document.documentElement;
+    const themeBtn = document.getElementById("theme-toggle");
+
+    function applyTheme(theme) {
+      if (theme === "dark") {
+        root.setAttribute("data-theme", "dark");
+        themeBtn.textContent = "Modo Claro";
+      } else {
+        root.removeAttribute("data-theme");
+        themeBtn.textContent = "Modo Escuro";
+      }
+    }
+
+    function toggleTheme() {
+      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+      localStorage.setItem(THEME_KEY, next);
+      applyTheme(next);
+    }
+
+    const savedTheme = localStorage.getItem(THEME_KEY);
+    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+    applyTheme(savedTheme || (prefersDark ? "dark" : "light"));
+
+    const tbody = document.getElementById("table-body");
+    const inputs = document.querySelectorAll(".filter-input, .filter-select");
+    const allRows = Array.from(tbody.querySelectorAll("tr"));
+
+    function applyFilters() {
+      const filters = Array.from(inputs).map(el => ({
+        col: parseInt(el.dataset.col, 10),
+        val: el.value.trim().toLowerCase(),
+        isSelect: el.tagName === "SELECT"
+      }));
+
+      let visibleTotal = 0, visibleFather = 0, visibleMother = 0;
+
+      allRows.forEach(tr => {
+        const cells = tr.querySelectorAll("td");
+        const match = filters.every(f => {
+          if (!f.val) return true;
+          const cellText = cells[f.col].textContent.trim().toLowerCase();
+          return f.isSelect ? cellText === f.val : cellText.includes(f.val);
+        });
+
+        tr.style.display = match ? "" : "none";
+        if (match) {
+          visibleTotal++;
+          const resp = cells[2].textContent.trim();
+          if (resp === "PAI") visibleFather++;
+          if (resp === "MÃE") visibleMother++;
+        }
+      });
+
+      document.getElementById("count-total").textContent = visibleTotal;
+      document.getElementById("count-father").textContent = visibleFather;
+      document.getElementById("count-mother").textContent = visibleMother;
+    }
+
+    function clearFilters() {
+      inputs.forEach(el => { el.value = ""; });
+      applyFilters();
+    }
+
+    inputs.forEach(el => {
+      el.addEventListener("input", applyFilters);
+      el.addEventListener("change", applyFilters);
+    });
+  </script>
+</body>
+</html>

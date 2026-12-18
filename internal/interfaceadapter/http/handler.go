@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"strconv"
+	"strings"
 	"time"
 
 	"custody-calendar-api/internal/domain"
@@ -14,6 +14,7 @@ import (
 )
 
 const xlsxContentType = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+const htmlContentType = "text/html; charset=utf-8"
 
 type ScheduleHandler struct {
 	useCase *usecase.GenerateScheduleUseCase
@@ -41,6 +42,12 @@ func (h *ScheduleHandler) Generate(w http.ResponseWriter, r *http.Request) {
 	// Limita payload a 1 MB por segurança
 	r.Body = http.MaxBytesReader(w, r.Body, 1<<20)
 
+	format, err := resolveExportFormat(r)
+	if err != nil {
+		writeJSONError(w, http.StatusBadRequest, err.Error())
+		return
+	}
+
 	var req GenerateScheduleRequest
 	decoder := json.NewDecoder(r.Body)
 	decoder.DisallowUnknownFields()
@@ -55,6 +62,7 @@ func (h *ScheduleHandler) Generate(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusBadRequest, err.Error())
 		return
 	}
+	input.ExportFormat = format
 
 	fileBytes, err := h.useCase.Execute(r.Context(), input)
 	if err != nil {
@@ -69,12 +77,96 @@ func (h *ScheduleHandler) Generate(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	filename := fmt.Sprintf("guarda-%d.xlsx", req.Year)
-	w.Header().Set("Content-Type", xlsxContentType)
-	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
-	w.Header().Set("Content-Length", strconv.Itoa(len(fileBytes)))
+	filename := fmt.Sprintf("agenda-%d.%s", req.Year, format)
+	switch format {
+	case usecase.ExportFormatHTML:
+		w.Header().Set("Content-Type", htmlContentType)
+		w.Header().Set("Content-Disposition", fmt.Sprintf(`inline; filename="%s"`, filename))
+	default:
+		w.Header().Set("Content-Type", xlsxContentType)
+		w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s"`, filename))
+	}
+
 	w.WriteHeader(http.StatusOK)
 	_, _ = w.Write(fileBytes)
+}
+
+func resolveExportFormat(r *http.Request) (usecase.ExportFormat, error) {
+	// query param tem precedência e valida estritamente
+	if raw := strings.ToLower(strings.TrimSpace(r.URL.Query().Get("format"))); raw != "" {
+		return parseExportFormat(raw, "query format")
+	}
+
+	// header explícito X-Export-Format
+	if raw := strings.ToLower(strings.TrimSpace(r.Header.Get("X-Export-Format"))); raw != "" {
+		return parseExportFormat(raw, "header X-Export-Format")
+	}
+
+	// fallback por accept (evita falso positivo com */*
+	accept := strings.ToLower(r.Header.Get("Accept"))
+	if acceptsHTML(accept) {
+		return usecase.ExportFormatHTML, nil
+	}
+
+	return usecase.ExportFormatXLSX, nil
+}
+
+func parseExportFormat(raw, source string) (usecase.ExportFormat, error) {
+	switch raw {
+	case "xlsx":
+		return usecase.ExportFormatXLSX, nil
+	case "html":
+		return usecase.ExportFormatHTML, nil
+	default:
+		return "", fmt.Errorf("formato inválido %q em %s: use xlsx ou html", raw, source)
+	}
+}
+
+func acceptsHTML(accept string) bool {
+	if accept == "" || !strings.Contains(accept, "text/html") {
+		return false
+	}
+
+	const xlsxMIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+	htmlQ := mediaTypeQuality(accept, "text/html")
+	xlsxQ := mediaTypeQuality(accept, xlsxMIME)
+
+	if strings.Contains(accept, xlsxMIME) && xlsxQ >= htmlQ {
+		return false
+	}
+	return htmlQ > 0
+}
+
+func mediaTypeQuality(accept, target string) float64 {
+	best := -1.0
+	for _, part := range strings.Split(accept, ",") {
+		part = strings.TrimSpace(part)
+		if part == "" {
+			continue
+		}
+		segments := strings.Split(part, ";")
+		mediaType := strings.TrimSpace(segments[0])
+		if mediaType != target {
+			continue
+		}
+		q := 1.0
+		for _, seg := range segments[1:] {
+			seg = strings.TrimSpace(seg)
+			if strings.HasPrefix(seg, "q=") {
+				var parsed float64
+				if _, err := fmt.Sscanf(strings.TrimPrefix(seg, "q="), "%f", &parsed); err == nil {
+					q = parsed
+				}
+			}
+		}
+		if q > best {
+			best = q
+		}
+	}
+	if best < 0 {
+		return 0
+	}
+	return best
 }
 
 func writeJSONError(w http.ResponseWriter, statusCode int, message string) {
