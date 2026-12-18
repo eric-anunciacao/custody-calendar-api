@@ -1,6 +1,6 @@
 # Custody Calendar API
 
-API REST em Go (estruturada segundo **Clean Architecture**) para geração de planilha `.xlsx` com o cronograma de convivência e guarda a partir de um ano base, sem dependência de banco de dados.
+API REST em Go (estruturada segundo **Clean Architecture**) para geração de cronogramas de convivência e guarda a partir de um ano base, sem dependência de banco de dados, com exportação em **Excel (`.xlsx`)** e **HTML interativo** (com filtros, contadores e alternância de modo claro/escuro).
 
 ## Arquitetura do Projeto
 
@@ -8,52 +8,60 @@ API REST em Go (estruturada segundo **Clean Architecture**) para geração de pl
 custody-calendar-api/
 ├── cmd/
 │   └── api/
-│       └── main.go                     # Entrypoint, configuração de ambiente/fuso e inicialização
+│       └── main.go                              # Entrypoint, wiring dos exporters e inicialização HTTP
 └── internal/
-    ├── domain/                         # Entidades, enums e erros de domínio
+    ├── domain/                                  # Entidades, enums e erros de domínio
     │   ├── custody.go
     │   └── errors.go
-    ├── usecase/                        # Regras de aplicação e geração do cronograma
+    ├── usecase/                                 # Regras de aplicação, sincronização e despacho por formato
     │   └── generate_schedule.go
     ├── interfaceadapter/
     │   ├── http/
-    │   │   ├── dto.go                  # Request/response HTTP e validação/conversão para o use case
-    │   │   └── handler.go              # Endpoint POST e retorno do arquivo .xlsx
+    │   │   ├── dto.go                           # Request/response HTTP, validação e conversão
+    │   │   └── handler.go                       # Negociação de formato, 400 em inválido e resposta
     │   └── exporter/
-    │       └── excelize_exporter.go    # Geração da planilha (.xlsx) com excelize/v2
+    │       ├── excelize_exporter.go             # Exportação .xlsx via excelize/v2 (colunas A:G)
+    │       ├── html_exporter.go                 # Exportação HTML via html/template + go:embed
+    │       └── templates/
+    │           └── schedule.html.tmpl           # Template com modo claro/escuro (ícone SVG) e filtros
     └── infrastructure/
         └── server/
-            └── http_server.go          # Servidor HTTP, timeouts, logging e graceful shutdown
-````
+            └── http_server.go                   # Servidor HTTP, timeouts, logging e graceful shutdown
+```
 
 ## Regras de Negócio Aplicadas
 
-* **Finais de semana:** alternância entre `PAI` e `MÃE`, iniciando na sexta-feira e indo até domingo. Quando há feriado ou ajuste pontual (como Dia das Mães ou Dia dos Pais) em algum dia do fim de semana, o bloco é quebrado em trechos contíguos para manter a ordenação cronológica exata na planilha. Após o encerramento das férias (em fevereiro e agosto), o primeiro final de semana fica com o genitor oposto ao que permaneceu no 2º período das férias.
-* **Feriados (dentro e fora de finais de semana):** todos os feriados fora das férias e fora do período de Natal são exibidos explicitamente na planilha, avançando a fila de alternância (`PAI` / `MÃE`) na ordem cronológica válida do ano. Feriados que caem dentro dos períodos de férias são ignorados.
-* **Dia das Mães e Dia dos Pais:** quando a data comemorativa não cai no final de semana do genitor correspondente, é gerado um ajuste pontual no dia para o genitor da data, quebrando o bloco do final de semana sem alterar os demais dias.
-* **Férias (janeiro e julho):** períodos de **01 a 15** e **16 a 31** em janeiro e julho. Quem permanece no 2º período de janeiro (16 a 31) fica de **01 a 15 de julho**, e quem fica no 1º período de janeiro (01 a 15) fica de **16 a 31 de julho**. Quando há aniversários dentro do período de férias, o bloco é dividido em trechos contíguos para que os aniversários apareçam na ordem cronológica. Feriados nas férias são ignorados.
-* **Aniversários (`owner`: `PAI`, `MÃE` ou `FILHO`):**
-  * `PAI`: responsável `PAI`.
-  * `MÃE`: responsável `MÃE`.
-  * `FILHO`: alternância pela paridade do ano base (ajuste aqui conforme a sua regra atual: anos pares com `PAI` e anos ímpares com `MÃE`, ou vice-versa).
-* **Natal (24 a 26/12):** segue a regra de paridade do ano base e sobrepõe as demais regras no período (incluindo o bloqueio de finais de semana e feriados que coincidam com o intervalo do Natal).
-* **Formatação e ordenação da planilha:** os eventos são ordenados cronologicamente e os itens com destaque/sobreposição mantêm a mesma tipografia, tamanho de fonte e alinhamento das demais linhas da planilha, diferenciando-se apenas pela coloração de destaque. Para exportação em PDF/impressão em paisagem, o formato **Tabloide** (`11" × 17"`) oferece maior largura útil para as colunas da tabela.
-    
+-   **Férias (janeiro e julho):** períodos de **01 a 15** e **16 a 31**. Quem permanece no **2º período de janeiro (16 a 31)** assume **01 a 15 de julho**, e quem fica no **1º período de janeiro (01 a 15)** assume **16 a 31 de julho**. Quando há aniversários dentro das férias, o bloco é fatiado em trechos contíguos para manter a ordem cronológica exata. Feriados nas férias são ignorados.
 
-> **Nota:** confira sempre as cláusulas do acordo/termo judicial vigente (horários de retirada e devolução, Réveillon, férias e exceções locais) antes de utilizar a planilha oficialmente.
+-   **Sincronização pós-férias:** o primeiro final de semana após o encerramento das férias (em fevereiro e agosto) é sincronizado para o genitor oposto ao que permaneceu na 2ª metade das férias, evitando avanço indevido da fila durante meses de férias ou Natal.
+
+-   **Finais de semana:** alternância entre `PAI` e `MÃE`, de sexta a domingo. Quando há feriado ou ajuste pontual (como Dia das Mães ou Dia dos Pais) no intervalo, o bloco é quebrado em trechos contíguos para preservar a cronologia.
+
+-   **Feriados (dentro e fora de finais de semana):** exibidos explicitamente fora das férias e fora do Natal, avançando a fila de alternância de feriados na ordem cronológica.
+
+-   **Dia das Mães e Dia dos Pais:** quando não caem no fim de semana do genitor correspondente, geram ajuste pontual no dia e quebram o bloco do fim de semana sem alterar os demais dias. Na exportação HTML, assumem o badge **`FERIADO`** (mantendo o tipo de domínio `AJUSTE_DATA_ESPECIAL`).
+
+-   **Aniversários (`owner`):** `PAI` fica com `PAI`, `MÃE` fica com `MÃE`, e filhos seguem a regra de paridade configurada no domínio/uso (conforme o ajuste vigente do acordo).
+
+-   **Natal (24 a 26/12):** segue a paridade do ano base e sobrepõe as demais regras no intervalo.
+
+-   **Layout e impressão em PDF:** ambas as saídas usam a mesma ordem de colunas (`Data Início`, `Data Fim`, `Responsável`, `Dia da Semana`, `Tipo`, `Descrição / Evento`, `Observações`). Para exportar `.xlsx` em PDF em paisagem, o formato **Tabloide** (`11" × 17"` / `279,4 mm × 431,8 mm`, papel `11` no `excelize` com `FitToWidth: 1` e `FitToHeight: 0`) entrega maior largura útil que Carta.
+
+
+> **Nota:** confira sempre o termo judicial ou acordo vigente (horários de retirada/devolução, Réveillon e exceções locais) antes do uso oficial.
 
 ## Pré-requisitos
 
--   **Go 1.22+** (utiliza roteamento nativo do `net/http`)
-    
+-   **Go 1.22+** (roteamento nativo do `net/http`)
+
 -   Dependência principal: `github.com/xuri/excelize/v2`
-    
--   **GoLand** (opcional) ou terminal PowerShell / Bash e cliente HTTP (Postman, `curl`, HTTP Client do GoLand etc.)
-    
+
+-   Cliente HTTP (`curl`, Postman, HTTP Client do GoLand) ou navegador
+
 
 ## Como Executar
 
-### 1. Inicializar o módulo e baixar dependências
+### 1. Inicializar e baixar dependências
 
 Bash
 
@@ -62,9 +70,7 @@ go mod init custody-calendar-api
 go get [github.com/xuri/excelize/v2](https://github.com/xuri/excelize/v2)
 ```
 
-### 2. Executar via terminal (recomendado no Windows 11: compilar para `./bin`)
-
-Em ambientes Windows 11 com políticas de controle de aplicativo (como Smart App Control, AppLocker ou WDAC), o `go run` pode ter executáveis temporários em `AppData\Local\go-build` bloqueados. Compilar para uma pasta fixa do projeto evita esse problema:
+### 2. Compilar e executar (recomendado no Windows 11: `./bin`)
 
 PowerShell
 
@@ -76,26 +82,33 @@ go build -o .\bin\api.exe .\cmd\api
 ### 3. Executar pelo GoLand
 
 1.  Abra **Run Configurations → Edit Configurations...**.
-    
-2.  Configure **Run kind** como **Package** e **Package path** como `./cmd/api` (já que o `main.go` fica em `cmd/api/main.go`).
-    
-3.  Garanta que **Working directory** aponte para a raiz do repositório. Opcionalmente, defina **Output directory** para a pasta `bin` do projeto.
-    
+
+2.  Configure **Run kind** como **Package** e **Package path** como `./cmd/api`.
+
+3.  Mantenha **Working directory** na raiz do repositório (e, se desejar, saída em `./bin`).
+
 
 ### Variáveis de Ambiente
 
--   `SERVER_ADDR`: endereço de escuta do servidor HTTP (padrão: `:8080`).
-    
+-   `SERVER_ADDR`: endereço de escuta HTTP (padrão: `:8080`).
 
-## Endpoint
+
+## Endpoint e Negociação de Formato
 
 ### `POST /api/v1/custody-schedules/spreadsheet`
 
-Recebe os parâmetros do ano base, feriados e aniversários, retornando o arquivo `.xlsx` (`Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`).
+O `GenerateScheduleUseCase` recebe um mapa de `ScheduleExporter` (`xlsx` e `html`), mantendo o núcleo desacoplado de detalhes de transporte.
+
+Precedência para resolver o formato:
+
+1.  **Query `?format=`** (maior prioridade): aceita `xlsx` ou `html`. Qualquer valor inválido (ex.: `?format=pdf`) retorna **`400 Bad Request`**.
+
+2.  **Header `X-Export-Format`**: usado se `?format=` for omitido; também valida estritamente (`xlsx` ou `html`).
+
+3.  **Header `Accept`** (fallback): se pedir `text/html` com prioridade maior ou igual a `xlsx` (evitando falso positivo com `*/*`), retorna `html`; caso contrário, assume `xlsx`.
+
 
 #### Exemplo de Payload (`payload-2027.json`)
-
-JSON
 
 ```json
 {
@@ -130,18 +143,23 @@ JSON
 }
 ```
 
-#### Exemplo com `curl`
+#### Exemplos com `curl`
 
 Bash
 
 ```shell
+# Excel (.xlsx - padrão)
 curl -X POST http://localhost:8080/api/v1/custody-schedules/spreadsheet \
   -H "Content-Type: application/json" \
   -d @payload-2027.json \
-  -o guarda-2027.xlsx
-```
+  -o agenda-2027.xlsx
 
-No **Postman**, você também pode usar a seta ao lado de **Send** e selecionar **Send and Download** para salvar o `.xlsx` diretamente no disco.
+# HTML interativo (com modo claro/escuro e filtros)
+curl -X POST "http://localhost:8080/api/v1/custody-schedules/spreadsheet?format=html" \
+  -H "Content-Type: application/json" \
+  -d @payload-2027.json \
+  -o agenda-2027.html
+```
 
 ## Testes
 

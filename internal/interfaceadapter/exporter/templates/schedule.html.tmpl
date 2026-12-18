@@ -182,6 +182,25 @@
       white-space: nowrap;
     }
 
+    .btn-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 36px;
+      padding: 0;
+    }
+
+    .btn-icon svg {
+      width: 18px;
+      height: 18px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 2;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
     .badge-father { background: var(--father-bg); color: var(--father-text); }
     .badge-mother { background: var(--mother-bg); color: var(--mother-text); }
     .badge-ferias { background: var(--ferias-bg); color: var(--ferias-text); }
@@ -213,7 +232,9 @@
           <div class="stat-card" style="color: var(--mother-text);">MÃE: <span id="count-mother">{{ .MotherCount }}</span></div>
         </div>
         <div class="actions">
-          <button class="btn" id="theme-toggle" type="button" onclick="toggleTheme()">Modo Escuro</button>
+          <button class="btn btn-icon" id="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Alternar para modo escuro" title="Alternar para modo escuro">
+            <span id="theme-icon" aria-hidden="true"></span>
+          </button>
           <button class="btn" type="button" onclick="clearFilters()">Limpar Filtros</button>
           <button class="btn btn-primary" type="button" onclick="window.print()">Imprimir / PDF</button>
         </div>
@@ -280,14 +301,40 @@
     const root = document.documentElement;
     const themeBtn = document.getElementById("theme-toggle");
 
+    const SUN_SVG = `
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2"></path>
+        <path d="M12 20v2"></path>
+        <path d="m4.93 4.93 1.41 1.41"></path>
+        <path d="m17.66 17.66 1.41 1.41"></path>
+        <path d="M2 12h2"></path>
+        <path d="M20 12h2"></path>
+        <path d="m6.34 17.66-1.41 1.41"></path>
+        <path d="m19.07 4.93-1.41 1.41"></path>
+      </svg>
+    `;
+
+    const MOON_SVG = `
+      <svg viewBox="0 0 24 24">
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+      </svg>
+    `;
+
+    const themeIcon = document.getElementById("theme-icon");
+
     function applyTheme(theme) {
-      if (theme === "dark") {
-        root.setAttribute("data-theme", "dark");
-        themeBtn.textContent = "Modo Claro";
-      } else {
-        root.removeAttribute("data-theme");
-        themeBtn.textContent = "Modo Escuro";
-      }
+        if (theme === "dark") {
+          root.setAttribute("data-theme", "dark");
+          themeIcon.innerHTML = SUN_SVG;
+          themeBtn.setAttribute("aria-label", "Alternar para modo claro");
+          themeBtn.setAttribute("title", "Alternar para modo claro");
+        } else {
+          root.removeAttribute("data-theme");
+          themeIcon.innerHTML = MOON_SVG;
+          themeBtn.setAttribute("aria-label", "Alternar para modo escuro");
+          themeBtn.setAttribute("title", "Alternar para modo escuro");
+        }
     }
 
     function toggleTheme() {
