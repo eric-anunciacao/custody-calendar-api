@@ -8,9 +8,16 @@ import (
 	"time"
 )
 
-type SpreadsheetExporter interface {
+type ScheduleExporter interface {
 	Export(ctx context.Context, year int, events []domain.CalendarEvent) ([]byte, error)
 }
+
+type ExportFormat string
+
+const (
+	ExportFormatXLSX ExportFormat = "xlsx"
+	ExportFormatHTML ExportFormat = "html"
+)
 
 type GenerateScheduleInput struct {
 	Year               int
@@ -22,14 +29,22 @@ type GenerateScheduleInput struct {
 	MothersDayDate     time.Time
 	FathersDayDate     time.Time
 	ReveillonParent    domain.Parent
+	ExportFormat       ExportFormat
 }
 
 type GenerateScheduleUseCase struct {
-	exporter SpreadsheetExporter
+	exporters map[ExportFormat]ScheduleExporter
 }
 
-func NewGenerateScheduleUseCase(exporter SpreadsheetExporter) *GenerateScheduleUseCase {
-	return &GenerateScheduleUseCase{exporter: exporter}
+func NewGenerateScheduleUseCase(exporters map[ExportFormat]ScheduleExporter) *GenerateScheduleUseCase {
+	cloned := make(map[ExportFormat]ScheduleExporter, len(exporters))
+	for k, v := range exporters {
+		if v != nil {
+			cloned[k] = v
+		}
+	}
+
+	return &GenerateScheduleUseCase{exporters: cloned}
 }
 
 func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateScheduleInput) ([]byte, error) {
@@ -390,9 +405,19 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 		return events[i].StartDate.Before(events[j].StartDate)
 	})
 
-	fileBytes, err := uc.exporter.Export(ctx, input.Year, events)
+	format := input.ExportFormat
+	if format == "" {
+		format = ExportFormatXLSX
+	}
+
+	exporter, ok := uc.exporters[format]
+	if !ok || exporter == nil {
+		return nil, fmt.Errorf("exporter não registrado para o formato %q", format)
+	}
+
+	fileBytes, err := exporter.Export(ctx, input.Year, events)
 	if err != nil {
-		return nil, fmt.Errorf("exportar planilha: %w", err)
+		return nil, fmt.Errorf("exportar cronograma: %w", err)
 	}
 
 	return fileBytes, nil
