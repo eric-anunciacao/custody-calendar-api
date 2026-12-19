@@ -15,10 +15,22 @@ var scheduleHTMLTemplate string
 
 var parsedScheduleTemplate = template.Must(template.New("schedule").Parse(scheduleHTMLTemplate))
 
-type HTMLExporter struct{}
+type FooterInfo struct {
+	AuthorName  string
+	AuthorURL   string
+	AuthorEmail string
+	RepoName    string
+	RepoURL     string
+	HasFooter   bool
+}
 
-func NewHTMLExporter() *HTMLExporter {
-	return &HTMLExporter{}
+type HTMLExporter struct {
+	footer FooterInfo
+}
+
+func NewHTMLExporter(footer FooterInfo) *HTMLExporter {
+	footer.HasFooter = footer.AuthorName != "" || footer.AuthorURL != "" || footer.RepoName != "" || footer.RepoURL != ""
+	return &HTMLExporter{footer: footer}
 }
 
 type htmlRow struct {
@@ -39,6 +51,7 @@ type htmlViewData struct {
 	FatherCount int
 	MotherCount int
 	Rows        []htmlRow
+	Footer      FooterInfo
 }
 
 func (e *HTMLExporter) Export(ctx context.Context, year int, events []domain.CalendarEvent) ([]byte, error) {
@@ -83,6 +96,7 @@ func (e *HTMLExporter) Export(ctx context.Context, year int, events []domain.Cal
 		FatherCount: fatherCount,
 		MotherCount: motherCount,
 		Rows:        rows,
+		Footer:      e.footer,
 	}
 
 	var buf bytes.Buffer
