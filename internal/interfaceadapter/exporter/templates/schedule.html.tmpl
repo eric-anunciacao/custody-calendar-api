@@ -1,302 +1,561 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Cronograma de Convivência e Guarda - {{ .Year }}</title>
-  <style>
-    :root {
-      --bg: #f4f6f9;
-      --surface: #ffffff;
-      --surface-alt: #f8fafc;
-      --text: #1e293b;
-      --text-muted: #64748b;
-      --border: #e2e8f0;
-      --input-border: #cbd5e1;
-      --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-      --focus-ring: rgba(37, 99, 235, 0.15);
-      --primary: #2563eb;
-      --primary-hover: #1d4ed8;
-      --father-bg: #dbeafe;
-      --father-text: #1e40af;
-      --mother-bg: #fce7f3;
-      --mother-text: #9d174d;
-      --ferias-bg: #dcfce7;
-      --ferias-text: #166534;
-      --feriado-bg: #fef3c7;
-      --feriado-text: #92400e;
-      --aniv-bg: #f3e8ff;
-      --aniv-text: #6b21a8;
-      --fds-bg: #f1f5f9;
-      --fds-text: #475569;
-    }
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cronograma de Convivência {{ .Year }}</title>
+    <style>
+        :root {
+            --bg: #f4f6f9;
+            --surface: #ffffff;
+            --surface-alt: #f8fafc;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --input-border: #cbd5e1;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+            --focus-ring: rgba(37, 99, 235, 0.15);
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --father-bg: #dbeafe;
+            --father-text: #1e40af;
+            --mother-bg: #fce7f3;
+            --mother-text: #9d174d;
+            --ferias-bg: #dcfce7;
+            --ferias-text: #166534;
+            --feriado-bg: #fef3c7;
+            --feriado-text: #92400e;
+            --aniv-bg: #f3e8ff;
+            --aniv-text: #6b21a8;
+            --fds-bg: #f1f5f9;
+            --fds-text: #475569;
+        }
 
-    :root[data-theme="dark"] {
-      --bg: #0b1120;
-      --surface: #111827;
-      --surface-alt: #1e293b;
-      --text: #f1f5f9;
-      --text-muted: #94a3b8;
-      --border: #334155;
-      --input-border: #475569;
-      --shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
-      --focus-ring: rgba(96, 165, 250, 0.25);
-      --primary: #3b82f6;
-      --primary-hover: #2563eb;
-      --father-bg: #1e3a8a;
-      --father-text: #bfdbfe;
-      --mother-bg: #831843;
-      --mother-text: #fbcfe8;
-      --ferias-bg: #14532d;
-      --ferias-text: #bbf7d0;
-      --feriado-bg: #78350f;
-      --feriado-text: #fde68a;
-      --aniv-bg: #581c87;
-      --aniv-text: #e9d5ff;
-      --fds-bg: #334155;
-      --fds-text: #e2e8f0;
-    }
+        :root[data-theme="dark"] {
+            --bg: #0b1120;
+            --surface: #111827;
+            --surface-alt: #1e293b;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --input-border: #475569;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            --focus-ring: rgba(96, 165, 250, 0.25);
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --father-bg: #1e3a8a;
+            --father-text: #bfdbfe;
+            --mother-bg: #831843;
+            --mother-text: #fbcfe8;
+            --ferias-bg: #14532d;
+            --ferias-text: #bbf7d0;
+            --feriado-bg: #78350f;
+            --feriado-text: #fde68a;
+            --aniv-bg: #581c87;
+            --aniv-text: #e9d5ff;
+            --fds-bg: #334155;
+            --fds-text: #e2e8f0;
+        }
 
-    * { box-sizing: border-box; margin: 0; padding: 0; }
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
 
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background-color: var(--bg);
-      color: var(--text);
-      padding: 24px;
-      line-height: 1.5;
-      transition: background-color 0.2s ease, color 0.2s ease;
-    }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 24px;
+            line-height: 1.5;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
 
-    .container { max-width: 100%; margin: 0 auto; }
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+        }
 
-    header {
-      background: var(--surface);
-      padding: 24px;
-      border-radius: 12px;
-      box-shadow: var(--shadow);
-      margin-bottom: 20px;
-      border: 1px solid var(--border);
-    }
+        header {
+            background: var(--surface);
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+        }
 
-    header h1 { font-size: 1.5rem; font-weight: 700; color: var(--text); margin-bottom: 6px; }
-    header p { color: var(--text-muted); font-size: 0.925rem; }
+        header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 6px;
+        }
 
-    .summary-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 12px;
-      margin-top: 16px;
-      align-items: center;
-      justify-content: space-between;
-    }
+        header p {
+            color: var(--text-muted);
+            font-size: 0.925rem;
+        }
 
-    .stats { display: flex; flex-wrap: wrap; gap: 10px; }
+        .summary-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 16px;
+            align-items: center;
+            justify-content: space-between;
+        }
 
-    .stat-card {
-      background: var(--bg);
-      padding: 6px 14px;
-      border-radius: 8px;
-      font-size: 0.85rem;
-      font-weight: 600;
-      border: 1px solid var(--border);
-    }
+        .stats {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
 
-    .actions { display: flex; flex-wrap: wrap; gap: 10px; }
+        .stat-card {
+            background: var(--bg);
+            padding: 6px 14px;
+            border-radius: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid var(--border);
+        }
 
-    .btn {
-      padding: 8px 16px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--text);
-      font-size: 0.875rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
 
-    .btn:hover { background: var(--surface-alt); }
-    .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
-    .btn-primary:hover { background: var(--primary-hover); }
+        .btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+        }
 
-    .table-card {
-      background: var(--surface);
-      border-radius: 12px;
-      box-shadow: var(--shadow);
-      border: 1px solid var(--border);
-      overflow: hidden;
-    }
+        .btn:hover {
+            background: var(--surface-alt);
+        }
 
-    .table-wrapper { overflow-x: auto; }
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
 
-    table { width: 100%; border-collapse: collapse; text-align: left; font-size: 0.875rem; }
-    thead { background: var(--surface-alt); position: sticky; top: 0; z-index: 10; }
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
 
-    th {
-      padding: 12px 14px;
-      font-weight: 600;
-      color: var(--text);
-      border-bottom: 2px solid var(--border);
-      white-space: nowrap;
-      vertical-align: top;
-    }
+        .btn-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 36px;
+            padding: 0;
+        }
 
-    .filter-row th { padding: 8px 10px; background: var(--surface-alt); border-bottom: 1px solid var(--border); }
+        .btn-icon svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
 
-    .filter-input, .filter-select {
-      width: 100%;
-      padding: 6px 8px;
-      border: 1px solid var(--input-border);
-      border-radius: 6px;
-      font-size: 0.8rem;
-      color: var(--text);
-      background: var(--surface);
-      outline: none;
-    }
+        /* Minimalist filter bar */
+        .filter-bar {
+            background: var(--surface);
+            padding: 14px 18px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            margin-bottom: 16px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            align-items: flex-end;
+        }
 
-    .filter-input:focus, .filter-select:focus {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 2px var(--focus-ring);
-    }
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 140px;
+        }
 
-    td {
-      padding: 11px 14px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: middle;
-      white-space: nowrap;
-      height: 46px;
-    }
+        .filter-group.search-group {
+            flex: 1 1 260px;
+        }
 
-    th:nth-child(6), td:nth-child(6) { min-width: 420px; }
-    th:nth-child(7), td:nth-child(7) { min-width: 520px; }
-    tbody tr:hover { background-color: var(--surface-alt); }
-    tbody tr:last-child td { border-bottom: none; }
+        .filter-group label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+        }
 
-    .badge {
-      display: inline-block;
-      padding: 3px 10px;
-      border-radius: 9999px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      white-space: nowrap;
-    }
+        .filter-input, .filter-select {
+            width: 100%;
+            padding: 7px 10px;
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            font-size: 0.85rem;
+            color: var(--text);
+            background: var(--surface);
+            outline: none;
+        }
 
-    .btn-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 38px;
-      height: 36px;
-      padding: 0;
-    }
+        .filter-input:focus, .filter-select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--focus-ring);
+        }
 
-    .btn-icon svg {
-      width: 18px;
-      height: 18px;
-      stroke: currentColor;
-      fill: none;
-      stroke-width: 2;
-      stroke-linecap: round;
-      stroke-linejoin: round;
-    }
+        .table-card {
+            background: var(--surface);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            overflow: hidden;
+        }
 
-    .badge-father { background: var(--father-bg); color: var(--father-text); }
-    .badge-mother { background: var(--mother-bg); color: var(--mother-text); }
-    .badge-ferias { background: var(--ferias-bg); color: var(--ferias-text); }
-    .badge-feriado { background: var(--feriado-bg); color: var(--feriado-text); }
-    .badge-aniversario { background: var(--aniv-bg); color: var(--aniv-text); }
-    .badge-fim_semana { background: var(--fds-bg); color: var(--fds-text); }
-    .nowrap { white-space: nowrap; }
+        .table-wrapper {
+            overflow-x: auto;
+        }
 
-    @media print {
-      :root, :root[data-theme="dark"] {
-        --bg: #fff; --surface: #fff; --surface-alt: #f8fafc;
-        --text: #1e293b; --border: #ccc; --shadow: none;
-      }
-      body { padding: 0; }
-      .filter-row, .actions { display: none; }
-      .table-card, header { border: 1px solid #ccc; }
-    }
-  </style>
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            text-align: left;
+            font-size: 0.875rem;
+        }
+
+        thead {
+            background: var(--surface-alt);
+            position: sticky;
+            top: 0;
+            z-index: 10;
+        }
+
+        th {
+            padding: 12px 14px;
+            font-weight: 600;
+            color: var(--text);
+            border-bottom: 2px solid var(--border);
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+
+        td {
+            padding: 11px 14px;
+            border-bottom: 1px solid var(--border);
+            vertical-align: middle;
+            white-space: nowrap;
+            height: 46px;
+        }
+
+        th:nth-child(6), td:nth-child(6) {
+            min-width: 420px;
+        }
+
+        th:nth-child(7), td:nth-child(7) {
+            min-width: 520px;
+        }
+
+        tbody tr:hover {
+            background-color: var(--surface-alt);
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 9999px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .badge-father {
+            background: var(--father-bg);
+            color: var(--father-text);
+        }
+
+        .badge-mother {
+            background: var(--mother-bg);
+            color: var(--mother-text);
+        }
+
+        .badge-ferias {
+            background: var(--ferias-bg);
+            color: var(--ferias-text);
+        }
+
+        .badge-feriado {
+            background: var(--feriado-bg);
+            color: var(--feriado-text);
+        }
+
+        .badge-aniversario {
+            background: var(--aniv-bg);
+            color: var(--aniv-text);
+        }
+
+        .badge-fim_semana {
+            background: var(--fds-bg);
+            color: var(--fds-text);
+        }
+
+        .nowrap {
+            white-space: nowrap;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 36px 20px;
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            display: none;
+        }
+
+        footer.doc-footer {
+            margin-top: 18px;
+            padding: 12px 18px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 14px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        footer.doc-footer a {
+            color: var(--text);
+            text-decoration: none;
+            border-bottom: 1px solid var(--border);
+        }
+
+        footer.doc-footer a:hover {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        .print-only-meta {
+            display: none;
+        }
+
+        @media print {
+            footer.doc-footer {
+                background: transparent;
+                border: none;
+                border-top: 1px solid #ccc;
+                border-radius: 0;
+                box-shadow: none;
+                padding: 8px 0 0;
+                font-size: 0.75rem;
+                color: #475569;
+            }
+
+            .screen-only-link {
+                display: none;
+            }
+
+            .print-only-meta {
+                display: inline;
+            }
+
+            :root, :root[data-theme="dark"] {
+                --bg: #fff;
+                --surface: #fff;
+                --surface-alt: #f8fafc;
+                --text: #1e293b;
+                --border: #ccc;
+                --shadow: none;
+            }
+
+            body {
+                padding: 0;
+            }
+
+            .filter-bar, .actions {
+                display: none;
+            }
+
+            .table-card, header {
+                border: 1px solid #ccc;
+            }
+        }
+    </style>
 </head>
 <body>
-  <div class="container">
+<div class="container">
     <header>
-      <h1>Cronograma de Convivência e Guarda — Ano Base {{ .Year }}</h1>
-      <p>Fins de semana: Sex a Dom &nbsp;|&nbsp; Feriados nas férias ignorados &nbsp;|&nbsp; Aniversários sobrepõem o dia específico</p>
-      <div class="summary-bar">
-        <div class="stats">
-          <div class="stat-card">Exibindo: <span id="count-total">{{ .TotalCount }}</span> registros</div>
-          <div class="stat-card" style="color: var(--father-text);">PAI: <span id="count-father">{{ .FatherCount }}</span></div>
-          <div class="stat-card" style="color: var(--mother-text);">MÃE: <span id="count-mother">{{ .MotherCount }}</span></div>
+        <h1>Cronograma de Convivência — Ano Base {{ .Year }}</h1>
+        <p>Fins de semana: Sex a Dom &nbsp;|&nbsp; Feriados nas férias ignorados &nbsp;|&nbsp; Aniversários sobrepõem o
+            dia específico</p>
+        <div class="summary-bar">
+            <div class="stats">
+                <div class="stat-card">Exibindo: <span id="count-total">{{ .TotalCount }}</span> registros</div>
+                <div class="stat-card" style="color: var(--father-text);">PAI: <span id="count-father">{{ .FatherCount }}</span>
+                </div>
+                <div class="stat-card" style="color: var(--mother-text);">MÃE: <span id="count-mother">{{ .MotherCount }}</span>
+                </div>
+            </div>
+            <div class="actions">
+                <button class="btn btn-icon" id="theme-toggle" type="button" onclick="toggleTheme()"
+                        aria-label="Alternar para modo escuro" title="Alternar para modo escuro">
+                    <span id="theme-icon" aria-hidden="true"></span>
+                </button>
+                <button class="btn" type="button" onclick="clearFilters()">Limpar Filtros</button>
+                <button class="btn btn-primary" type="button" onclick="window.print()">Imprimir / PDF</button>
+            </div>
         </div>
-        <div class="actions">
-          <button class="btn btn-icon" id="theme-toggle" type="button" onclick="toggleTheme()" aria-label="Alternar para modo escuro" title="Alternar para modo escuro">
-            <span id="theme-icon" aria-hidden="true"></span>
-          </button>
-          <button class="btn" type="button" onclick="clearFilters()">Limpar Filtros</button>
-          <button class="btn btn-primary" type="button" onclick="window.print()">Imprimir / PDF</button>
-        </div>
-      </div>
     </header>
 
-    <div class="table-card">
-      <div class="table-wrapper">
-        <table id="schedule-table">
-          <thead>
-            <tr>
-              <th>Data Início</th>
-              <th>Data Fim</th>
-              <th>Responsável</th>
-              <th>Dia da Semana</th>
-              <th>Tipo</th>
-              <th>Descrição / Evento</th>
-              <th>Observações</th>
-            </tr>
-            <tr class="filter-row">
-              <th><input type="text" class="filter-input" data-col="0" placeholder="Filtrar data..."></th>
-              <th><input type="text" class="filter-input" data-col="1" placeholder="Filtrar data..."></th>
-              <th>
-                <select class="filter-select" data-col="2" id="filter-responsavel">
-                  <option value="">Todos</option>
-                  <option value="PAI">PAI</option>
-                  <option value="MÃE">MÃE</option>
-                </select>
-              </th>
-              <th><input type="text" class="filter-input" data-col="3" placeholder="Filtrar dia..."></th>
-              <th>
-                <select class="filter-select" data-col="4" id="filter-tipo">
-                  <option value="">Todos</option>
-                  <option value="ANIVERSÁRIO">ANIVERSÁRIO</option>
-                  <option value="FERIADO">FERIADO</option>
-                  <option value="FÉRIAS">FÉRIAS</option>
-                  <option value="FIM DE SEMANA">FIM DE SEMANA</option>
-                </select>
-              </th>
-              <th><input type="text" class="filter-input" data-col="5" placeholder="Filtrar evento..."></th>
-              <th><input type="text" class="filter-input" data-col="6" placeholder="Filtrar obs..."></th>
-            </tr>
-          </thead>
-          <tbody id="table-body">
-            {{ range .Rows }}
-            <tr>
-              <td class="nowrap">{{ .StartDate }}</td>
-              <td class="nowrap">{{ .EndDate }}</td>
-              <td><span class="badge {{ .AssignedBadgeClass }}">{{ .Assigned }}</span></td>
-              <td class="nowrap">{{ .WeekdayLabel }}</td>
-              <td><span class="badge {{ .TypeBadgeClass }}">{{ .TypeLabel }}</span></td>
-              <td>{{ .Title }}</td>
-              <td>{{ .Notes }}</td>
-            </tr>
-            {{ end }}
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
+    <div class="filter-bar">
+        <div class="filter-group">
+            <label for="filter-mes">Mês</label>
+            <select class="filter-select" id="filter-mes">
+                <option value="">Todos</option>
+                <option value="1">Janeiro</option>
+                <option value="2">Fevereiro</option>
+                <option value="3">Março</option>
+                <option value="4">Abril</option>
+                <option value="5">Maio</option>
+                <option value="6">Junho</option>
+                <option value="7">Julho</option>
+                <option value="8">Agosto</option>
+                <option value="9">Setembro</option>
+                <option value="10">Outubro</option>
+                <option value="11">Novembro</option>
+                <option value="12">Dezembro</option>
+            </select>
+        </div>
 
-  <script>
+        <div class="filter-group">
+            <label for="filter-responsavel">Responsável</label>
+            <select class="filter-select" id="filter-responsavel">
+                <option value="">Todos</option>
+                <option value="PAI">PAI</option>
+                <option value="MÃE">MÃE</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="filter-dia">Dia da Semana</label>
+            <select class="filter-select" id="filter-dia">
+                <option value="">Todos</option>
+                <option value="segunda">Segunda</option>
+                <option value="terca">Terça</option>
+                <option value="quarta">Quarta</option>
+                <option value="quinta">Quinta</option>
+                <option value="sexta">Sexta</option>
+                <option value="sabado">Sábado</option>
+                <option value="domingo">Domingo</option>
+            </select>
+        </div>
+
+        <div class="filter-group">
+            <label for="filter-tipo">Tipo</label>
+            <select class="filter-select" id="filter-tipo">
+                <option value="">Todos</option>
+                <option value="ANIVERSÁRIO">ANIVERSÁRIO</option>
+                <option value="FERIADO">FERIADO</option>
+                <option value="FÉRIAS">FÉRIAS</option>
+                <option value="FIM DE SEMANA">FIM DE SEMANA</option>
+            </select>
+        </div>
+
+        <div class="filter-group search-group">
+            <label for="filter-busca">Buscar em Descrição / Observações</label>
+            <input type="text" class="filter-input" id="filter-busca"
+                   placeholder="Ex.: férias julho, natal, alternância, sobrepõe...">
+        </div>
+    </div>
+
+    <div class="table-card">
+        <div class="table-wrapper">
+            <table id="schedule-table">
+                <thead>
+                <tr>
+                    <th>Data Início</th>
+                    <th>Data Fim</th>
+                    <th>Responsável</th>
+                    <th>Dia da Semana</th>
+                    <th>Tipo</th>
+                    <th>Descrição / Evento</th>
+                    <th>Observações</th>
+                </tr>
+                </thead>
+                <tbody id="table-body">
+                {{ range .Rows }}
+                <tr>
+                    <td class="nowrap">{{ .StartDate }}</td>
+                    <td class="nowrap">{{ .EndDate }}</td>
+                    <td><span class="badge {{ .AssignedBadgeClass }}">{{ .Assigned }}</span></td>
+                    <td class="nowrap">{{ .WeekdayLabel }}</td>
+                    <td><span class="badge {{ .TypeBadgeClass }}">{{ .TypeLabel }}</span></td>
+                    <td>{{ .Title }}</td>
+                    <td>{{ .Notes }}</td>
+                </tr>
+                {{ end }}
+                </tbody>
+            </table>
+        </div>
+        <div class="empty-state" id="empty-state">Nenhum registro encontrado com os filtros selecionados.</div>
+    </div>
+</div>
+
+{{ if .Footer.HasFooter }}
+<footer class="doc-footer">
+    <div>
+        {{ if .Footer.AuthorName }}
+        <span>Criado por </span>
+        {{ if .Footer.AuthorURL }}
+        <a class="screen-only-link" href="{{ .Footer.AuthorURL }}" target="_blank" rel="noopener noreferrer">{{ .Footer.AuthorName }}</a>
+        <span class="print-only-meta">{{ .Footer.AuthorName }}</span>
+        {{ else }}
+        <span>{{ .Footer.AuthorName }}</span>
+        {{ end }}
+        {{ end }}
+        {{ if .Footer.AuthorEmail }}
+        <span> &middot; <a href="mailto:{{ .Footer.AuthorEmail }}">{{ .Footer.AuthorEmail }}</a></span>
+        {{ end }}
+    </div>
+
+    {{ if or .Footer.RepoName .Footer.RepoURL }}
+    <div>
+        <span>Repositório: </span>
+        {{ if .Footer.RepoURL }}
+        <a href="{{ .Footer.RepoURL }}" target="_blank" rel="noopener noreferrer">{{ if .Footer.RepoName }}{{ .Footer.RepoName }}{{ else }}{{ .Footer.RepoURL }}{{ end }}</a>
+        {{ else }}
+        <span>{{ .Footer.RepoName }}</span>
+        {{ end }}
+    </div>
+    {{ end }}
+</footer>
+{{ end }}
+
+<script>
     const THEME_KEY = "custody-theme";
     const root = document.documentElement;
     const themeBtn = document.getElementById("theme-toggle");
@@ -325,22 +584,22 @@
 
     function applyTheme(theme) {
         if (theme === "dark") {
-          root.setAttribute("data-theme", "dark");
-          themeIcon.innerHTML = SUN_SVG;
-          themeBtn.setAttribute("aria-label", "Alternar para modo claro");
-          themeBtn.setAttribute("title", "Alternar para modo claro");
+            root.setAttribute("data-theme", "dark");
+            themeIcon.innerHTML = SUN_SVG;
+            themeBtn.setAttribute("aria-label", "Alternar para modo claro");
+            themeBtn.setAttribute("title", "Alternar para modo claro");
         } else {
-          root.removeAttribute("data-theme");
-          themeIcon.innerHTML = MOON_SVG;
-          themeBtn.setAttribute("aria-label", "Alternar para modo escuro");
-          themeBtn.setAttribute("title", "Alternar para modo escuro");
+            root.removeAttribute("data-theme");
+            themeIcon.innerHTML = MOON_SVG;
+            themeBtn.setAttribute("aria-label", "Alternar para modo escuro");
+            themeBtn.setAttribute("title", "Alternar para modo escuro");
         }
     }
 
     function toggleTheme() {
-      const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-      localStorage.setItem(THEME_KEY, next);
-      applyTheme(next);
+        const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        localStorage.setItem(THEME_KEY, next);
+        applyTheme(next);
     }
 
     const savedTheme = localStorage.getItem(THEME_KEY);
@@ -348,49 +607,114 @@
     applyTheme(savedTheme || (prefersDark ? "dark" : "light"));
 
     const tbody = document.getElementById("table-body");
-    const inputs = document.querySelectorAll(".filter-input, .filter-select");
     const allRows = Array.from(tbody.querySelectorAll("tr"));
+    const elMes = document.getElementById("filter-mes");
+    const elResp = document.getElementById("filter-responsavel");
+    const elDia = document.getElementById("filter-dia");
+    const elTipo = document.getElementById("filter-tipo");
+    const elBusca = document.getElementById("filter-busca");
+    const emptyState = document.getElementById("empty-state");
+
+    function normalizeText(str) {
+        return str
+            .toLowerCase()
+            .normalize("NFD")
+            .replace(/[̀-ͯ]/g, "")
+            .trim();
+    }
+
+    function parseDateParts(ddmmyyyy) {
+        const parts = ddmmyyyy.trim().split("/");
+        if (parts.length !== 3) return null;
+
+        const day = parseInt(parts[0], 10);
+        const month = parseInt(parts[1], 10);
+        const year = parseInt(parts[2], 10);
+
+        if (Number.isNaN(day) || Number.isNaN(month) || Number.isNaN(year)) {
+            return null;
+        }
+        return {day, month, year};
+    }
+
+    function monthMatchesRange(selectedMonth, start, end) {
+        if (!start && !end) return true;
+        if (start && !end) return selectedMonth === start.month;
+        if (!start && end) return selectedMonth === end.month;
+
+        const startKey = start.year * 12 + (start.month - 1);
+        const endKey = end.year * 12 + (end.month - 1);
+        const selectedStartKey = start.year * 12 + (selectedMonth - 1);
+        const selectedEndKey = end.year * 12 + (selectedMonth - 1);
+
+        // Cobre intervalos normais e viradas de ano/mês (ex.: 28/12/2026 a 03/01/2027)
+        return (
+            (selectedStartKey >= startKey && selectedStartKey <= endKey) ||
+            (selectedEndKey >= startKey && selectedEndKey <= endKey)
+        );
+    }
 
     function applyFilters() {
-      const filters = Array.from(inputs).map(el => ({
-        col: parseInt(el.dataset.col, 10),
-        val: el.value.trim().toLowerCase(),
-        isSelect: el.tagName === "SELECT"
-      }));
+        const mes = elMes.value ? parseInt(elMes.value, 10) : null;
+        const resp = elResp.value;
+        const dia = elDia.value;
+        const tipo = elTipo.value;
+        const terms = normalizeText(elBusca.value).split(/\s+/).filter(Boolean);
 
-      let visibleTotal = 0, visibleFather = 0, visibleMother = 0;
+        let visibleTotal = 0, visibleFather = 0, visibleMother = 0;
 
-      allRows.forEach(tr => {
-        const cells = tr.querySelectorAll("td");
-        const match = filters.every(f => {
-          if (!f.val) return true;
-          const cellText = cells[f.col].textContent.trim().toLowerCase();
-          return f.isSelect ? cellText === f.val : cellText.includes(f.val);
+        allRows.forEach(tr => {
+            const cells = tr.querySelectorAll("td");
+            const startDate = parseDateParts(cells[0].textContent);
+            const endDate = parseDateParts(cells[1].textContent);
+            const cellResp = cells[2].textContent.trim();
+            const cellDia = normalizeText(cells[3].textContent);
+            const cellTipo = cells[4].textContent.trim();
+            const cellDescObs = normalizeText(cells[5].textContent + " " + cells[6].textContent);
+
+            let match = true;
+
+            if (mes !== null) {
+                match = monthMatchesRange(mes, startDate, endDate);
+            }
+            if (match && resp) {
+                match = cellResp === resp;
+            }
+            if (match && dia) {
+                match = cellDia.includes(dia);
+            }
+            if (match && tipo) {
+                match = cellTipo === tipo;
+            }
+            if (match && terms.length > 0) {
+                match = terms.every(t => cellDescObs.includes(t));
+            }
+
+            tr.style.display = match ? "" : "none";
+            if (match) {
+                visibleTotal++;
+                if (cellResp === "PAI") visibleFather++;
+                if (cellResp === "MÃE") visibleMother++;
+            }
         });
 
-        tr.style.display = match ? "" : "none";
-        if (match) {
-          visibleTotal++;
-          const resp = cells[2].textContent.trim();
-          if (resp === "PAI") visibleFather++;
-          if (resp === "MÃE") visibleMother++;
-        }
-      });
-
-      document.getElementById("count-total").textContent = visibleTotal;
-      document.getElementById("count-father").textContent = visibleFather;
-      document.getElementById("count-mother").textContent = visibleMother;
+        document.getElementById("count-total").textContent = visibleTotal;
+        document.getElementById("count-father").textContent = visibleFather;
+        document.getElementById("count-mother").textContent = visibleMother;
+        emptyState.style.display = visibleTotal === 0 ? "block" : "none";
     }
 
     function clearFilters() {
-      inputs.forEach(el => { el.value = ""; });
-      applyFilters();
+        elMes.value = "";
+        elResp.value = "";
+        elDia.value = "";
+        elTipo.value = "";
+        elBusca.value = "";
+        applyFilters();
     }
 
-    inputs.forEach(el => {
-      el.addEventListener("input", applyFilters);
-      el.addEventListener("change", applyFilters);
-    });
-  </script>
+    [elMes, elResp, elDia, elTipo].forEach(el => el.addEventListener("change", applyFilters));
+    elBusca.addEventListener("input", applyFilters);
+</script>
 </body>
 </html>

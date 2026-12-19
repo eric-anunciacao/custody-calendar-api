@@ -3,6 +3,7 @@ package exporter
 import (
 	"context"
 	"fmt"
+	"strings"
 	"time"
 
 	"github.com/xuri/excelize/v2"
@@ -15,10 +16,12 @@ const (
 	summarySheetName = "Resumo"
 )
 
-type ExcelizeExporter struct{}
+type ExcelizeExporter struct {
+	footer FooterInfo
+}
 
-func NewExcelizeExporter() *ExcelizeExporter {
-	return &ExcelizeExporter{}
+func NewExcelizeExporter(footer FooterInfo) *ExcelizeExporter {
+	return &ExcelizeExporter{footer: footer}
 }
 
 func (e *ExcelizeExporter) Export(ctx context.Context, year int, events []domain.CalendarEvent) ([]byte, error) {
@@ -72,6 +75,8 @@ type sheetStyles struct {
 	overrideCenter int
 	summaryLabel   int
 	summaryValue   int
+	footerRow      int
+	footerLink     int
 }
 
 func createStyles(f *excelize.File) (*sheetStyles, error) {
@@ -179,6 +184,33 @@ func createStyles(f *excelize.File) (*sheetStyles, error) {
 		Alignment: &excelize.Alignment{Vertical: "center", Horizontal: "right"},
 		NumFmt:    0,
 		Border:    defaultBorders(),
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	s.footerRow, err = f.NewStyle(&excelize.Style{
+		Font:      &excelize.Font{Italic: true, Size: 9, Color: "#64748B"},
+		Alignment: &excelize.Alignment{Vertical: "center", Horizontal: "left", Indent: 1},
+		Border: []excelize.Border{
+			{Type: "top", Color: "#CBD5E1", Style: 1},
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	s.footerLink, err = f.NewStyle(&excelize.Style{
+		Font: &excelize.Font{
+			Italic:    true,
+			Size:      9,
+			Color:     "#2563EB",
+			Underline: "single",
+		},
+		Alignment: &excelize.Alignment{Vertical: "center", Horizontal: "left", Indent: 1},
+		Border: []excelize.Border{
+			{Type: "top", Color: "#CBD5E1", Style: 1},
+		},
 	})
 	if err != nil {
 		return nil, err
@@ -368,6 +400,86 @@ func (e *ExcelizeExporter) writeScheduleSheet(
 		}
 	}
 
+	if e.hasFooter() {
+		footerRow := lastDataRow + 2
+
+		// Define os blocos dentro das 7 colunas (A..G)
+		type footerSegment struct {
+			startCol string
+			endCol   string
+			text     string
+			target   string
+			isLink   bool
+		}
+
+		var segments []footerSegment
+
+		if e.footer.AuthorName != "" {
+			segments = append(segments, footerSegment{
+				startCol: "A",
+				endCol:   "C",
+				text:     "Criado por " + e.footer.AuthorName,
+				target:   e.footer.AuthorURL,
+				isLink:   e.footer.AuthorURL != "",
+			})
+		}
+
+		if e.footer.AuthorEmail != "" {
+			segments = append(segments, footerSegment{
+				startCol: "D",
+				endCol:   "E",
+				text:     e.footer.AuthorEmail,
+				target:   "mailto:" + e.footer.AuthorEmail,
+				isLink:   true,
+			})
+		}
+
+		repoLabel := e.footer.RepoName
+		if repoLabel == "" {
+			repoLabel = e.footer.RepoURL
+		}
+		if repoLabel != "" || e.footer.RepoURL != "" {
+			segments = append(segments, footerSegment{
+				startCol: "F",
+				endCol:   "G",
+				text:     "Repo: " + repoLabel,
+				target:   e.footer.RepoURL,
+				isLink:   e.footer.RepoURL != "",
+			})
+		}
+
+		if len(segments) > 0 {
+			_ = f.SetRowHeight(mainSheetName, footerRow, 20)
+
+			for _, seg := range segments {
+				startCell := fmt.Sprintf("%s%d", seg.startCol, footerRow)
+				endCell := fmt.Sprintf("%s%d", seg.endCol, footerRow)
+
+				_ = f.SetCellValue(mainSheetName, startCell, seg.text)
+				if seg.startCol != seg.endCol {
+					_ = f.MergeCell(mainSheetName, startCell, endCell)
+				}
+
+				styleID := styles.footerRow
+				if seg.isLink {
+					styleID = styles.footerLink
+				}
+				_ = f.SetCellStyle(mainSheetName, startCell, endCell, styleID)
+
+				if seg.isLink && seg.target != "" {
+					opts := excelize.HyperlinkOpts{
+						Display: &seg.text,
+					}
+					_ = f.SetCellHyperLink(mainSheetName, startCell, seg.target, "External", opts)
+				}
+			}
+		}
+
+		if err := applySheetFooter(f, mainSheetName, e.footer); err != nil {
+			return err
+		}
+	}
+
 	return nil
 }
 
@@ -459,6 +571,12 @@ func (e *ExcelizeExporter) writeSummarySheet(
 		return err
 	}
 
+	if e.hasFooter() {
+		if err := applySheetFooter(f, summarySheetName, e.footer); err != nil {
+			return err
+		}
+	}
+
 	return nil
 }
 
@@ -498,4 +616,71 @@ func weekdayPT(wd time.Weekday) string {
 	default:
 		return ""
 	}
+}
+
+func buildExcelFooterText(f FooterInfo) string {
+	var leftParts []string
+	if f.AuthorName != "" {
+		leftParts = append(leftParts, "Criado por "+f.AuthorName)
+	}
+	if f.AuthorEmail != "" {
+		leftParts = append(leftParts, f.AuthorEmail)
+	}
+
+	var rightParts []string
+	if f.RepoName != "" {
+		rightParts = append(rightParts, "Repo: "+f.RepoName)
+	} else if f.RepoURL != "" {
+		rightParts = append(rightParts, "Repo: "+f.RepoURL)
+	}
+
+	left := strings.Join(leftParts, " · ")
+	right := strings.Join(rightParts, " · ")
+
+	var footer strings.Builder
+	if left != "" {
+		footer.WriteString("&L&8&K64748B" + escapeExcelHF(left))
+	}
+	if right != "" {
+		footer.WriteString("&R&8&K64748B" + escapeExcelHF(right))
+	}
+	return footer.String()
+}
+
+func escapeExcelHF(s string) string {
+	return strings.ReplaceAll(s, "&", "&&")
+}
+
+func (e *ExcelizeExporter) hasFooter() bool {
+	return e.footer.HasFooter ||
+		e.footer.AuthorName != "" ||
+		e.footer.AuthorEmail != "" ||
+		e.footer.RepoName != "" ||
+		e.footer.RepoURL != ""
+}
+
+func applySheetFooter(f *excelize.File, sheetName string, footer FooterInfo) error {
+	oddFooter := buildExcelFooterText(footer)
+	if oddFooter == "" {
+		return nil
+	}
+	return f.SetHeaderFooter(sheetName, &excelize.HeaderFooterOptions{
+		OddFooter: oddFooter,
+	})
+}
+
+func buildExcelFooterLine(info FooterInfo) string {
+	var parts []string
+	if info.AuthorName != "" {
+		parts = append(parts, "Criado por "+info.AuthorName)
+	}
+	if info.AuthorEmail != "" {
+		parts = append(parts, info.AuthorEmail)
+	}
+	if info.RepoURL != "" {
+		parts = append(parts, info.RepoURL)
+	} else if info.RepoName != "" {
+		parts = append(parts, info.RepoName)
+	}
+	return strings.Join(parts, " · ")
 }

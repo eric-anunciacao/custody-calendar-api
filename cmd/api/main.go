@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"custody-calendar-api/internal/config"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -25,9 +26,18 @@ func main() {
 		loc = time.UTC
 	}
 
+	footerConfig := config.LoadFooterConfig()
+	footerInfo := exporter.FooterInfo{
+		AuthorName:  footerConfig.AuthorName,
+		AuthorURL:   footerConfig.AuthorURL,
+		AuthorEmail: footerConfig.AuthorEmail,
+		RepoName:    footerConfig.RepoName,
+		RepoURL:     footerConfig.RepoURL,
+	}
+
 	scheduleUC := usecase.NewGenerateScheduleUseCase(map[usecase.ExportFormat]usecase.ScheduleExporter{
-		usecase.ExportFormatXLSX: exporter.NewExcelizeExporter(),
-		usecase.ExportFormatHTML: exporter.NewHTMLExporter(),
+		usecase.ExportFormatXLSX: exporter.NewExcelizeExporter(footerInfo),
+		usecase.ExportFormatHTML: exporter.NewHTMLExporter(footerInfo),
 	})
 	scheduleHandler := adapterhttp.NewScheduleHandler(scheduleUC, loc)
 
