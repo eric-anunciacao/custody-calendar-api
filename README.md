@@ -37,7 +37,7 @@ custody-calendar-api/
 
 -   **Finais de semana:** alternância entre `PAI` e `MÃE`, de sexta a domingo. Quando há feriado ou ajuste pontual (como Dia das Mães ou Dia dos Pais) no intervalo, o bloco é quebrado em trechos contíguos para preservar a cronologia.
 
--   **Feriados (dentro e fora de finais de semana):** exibidos explicitamente fora das férias e fora do Natal, avançando a fila de alternância de feriados na ordem cronológica.
+-   **Feriados (dentro e fora de finais de semana):** exibidos explicitamente fora das férias e fora do Natal, avançando a fila de alternância de feriados na ordem cronológica. **Feriados de vários dias** (ex.: Carnaval) entram com **uma entrada por dia**, todas com o **mesmo nome exato** e em datas consecutivas: assim, os dias ficam com o mesmo genitor e contam como **um único passo** da alternância. Se o nome diferir entre os dias (ex.: "Carnaval" e "Terça de Carnaval"), cada entrada conta como um feriado separado e a fila avança de novo, invertendo os feriados seguintes. Se um dia do feriado for omitido do payload, ele simplesmente não aparece no cronograma.
 
 -   **Dia das Mães e Dia dos Pais:** quando não caem no fim de semana do genitor correspondente, geram ajuste pontual no dia e quebram o bloco do fim de semana sem alterar os demais dias. Na exportação HTML, assumem o badge **`FERIADO`** (mantendo o tipo de domínio `AJUSTE_DATA_ESPECIAL`).
 
@@ -122,6 +122,7 @@ Precedência para resolver o formato:
     { "date": "2027-01-01", "name": "Confraternização Universal" },
     { "date": "2027-01-25", "name": "Aniversário de São Paulo" },
     { "date": "2027-02-08", "name": "Carnaval" },
+    { "date": "2027-02-09", "name": "Carnaval" },
     { "date": "2027-03-26", "name": "Paixão de Cristo (Sexta-feira Santa)" },
     { "date": "2027-04-21", "name": "Tiradentes" },
     { "date": "2027-05-01", "name": "Dia Mundial do Trabalho" },
