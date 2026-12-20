@@ -96,7 +96,7 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 
 	// Períodos de férias:
 	// Janeiro: quem ficou no Reveillon fica de 01 a 15; o outro fica de 16 a 31
-	// Julho: quem ficou no 2° período de janeiro (16-31) fica de 01 a 15/07; quem ficou no 1° (01-15) fica de 16 a 31/07
+	// Julho repete janeiro (conforme o acordo): quem ficou de 01 a 15/01 fica de 01 a 15/07; quem ficou de 16 a 31/01 fica de 16 a 31/07
 	janFirstHalfParent := reveillonParent
 	janSecondHalfParent := otherReveillonParent
 	julyFirstHalfParent := janFirstHalfParent
@@ -164,7 +164,7 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 	// 2. Registra aniversários:
 	// - PAI -> responsável PAI
 	// - MÃE -> responsável MÃE
-	// - FILHO -> ano par: MÃE | ano ímpar: PAI
+	// - FILHO -> ano par: PAI | ano ímpar: MÃE (domain.BirthdayParentForEvenOddYear)
 	for _, bList := range birthdayMap {
 		for _, b := range bList {
 			bDate := time.Date(input.Year, b.Month, b.Day, 0, 0, 0, 0, loc)
@@ -215,7 +215,7 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 	// Anos pares: Mãe | Anos ímpares: Pai (mesma lógica de paridade do acordo)
 	parentForEvenOddYear := domain.ParentForEvenOddYear(input.Year)
 	christmasStart := time.Date(input.Year, time.December, 24, 0, 0, 0, 0, loc)
-	christmasEnd := time.Date(input.Year, time.December, 25, 0, 0, 0, 0, loc)
+	christmasEnd := time.Date(input.Year, time.December, 26, 0, 0, 0, 0, loc)
 	events = append(events, domain.CalendarEvent{
 		StartDate:  christmasStart,
 		EndDate:    christmasEnd,
@@ -227,13 +227,32 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 	})
 
 	isChristmasPeriod := func(d time.Time) bool {
-		return d.Month() == time.December && (d.Day() == 24 || d.Day() == 25)
+		return d.Month() == time.December && d.Day() >= 24 && d.Day() <= 26
 	}
 
 	// Percorre o ano buscando finais de semana (sexta a domingo) fora dos meses de férias (jan/jul)
 	weekendParent := firstWeekend
 	holidayParent := firstHoliday
 	var postJanVacationSynced, postJulyVacationSynced bool
+
+	// Feriados de vários dias com o mesmo nome (ex.: Carnaval, segunda e
+	// terça) contam como um único passo na alternância de feriados: os dias
+	// consecutivos ficam com o mesmo genitor e a fila avança uma só vez.
+	var lastHolidayDate time.Time
+	var lastHolidayName string
+	var lastHolidayParent domain.Parent
+	holidayParentFor := func(d time.Time, name string) domain.Parent {
+		if name != "" && name == lastHolidayName && d.Equal(lastHolidayDate.AddDate(0, 0, 1)) {
+			lastHolidayDate = d
+			return lastHolidayParent
+		}
+		p := holidayParent
+		holidayParent = holidayParent.Next()
+		lastHolidayDate = d
+		lastHolidayName = name
+		lastHolidayParent = p
+		return p
+	}
 
 	start := time.Date(input.Year, time.January, 1, 0, 0, 0, 0, loc)
 	end := time.Date(input.Year, time.December, 31, 0, 0, 0, 0, loc)
@@ -249,8 +268,7 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 			isWeekendDay := d.Weekday() == time.Friday || d.Weekday() == time.Saturday || d.Weekday() == time.Sunday
 
 			if !inVacation && !isWeekendDay {
-				hParent := holidayParent
-				holidayParent = holidayParent.Next()
+				hParent := holidayParentFor(d, h.Name)
 
 				hTitle := fmt.Sprintf("Feriado - %s", h.Name)
 				if h.Name == "" {
@@ -275,9 +293,67 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 			saturday := d.AddDate(0, 0, 1)
 			sunday := saturday.AddDate(0, 0, 1)
 
-			// Em janeiro e julho vigora o regime de férias (1-15 / 16-31)
+			// Em janeiro e julho vigora o regime de férias (1-15 / 16-31).
+			// Fins de semana que cruzam a fronteira das férias (ex.: sexta
+			// 30/07 a domingo 01/08) não podem ser simplesmente descartados:
+			// o domingo fora do mês de férias fecha o período com quem ficou
+			// na 2ª metade das férias, sem troca extra.
 			if friday.Month() == time.January || friday.Month() == time.July ||
 				sunday.Month() == time.January || sunday.Month() == time.July {
+				if sunday.Month() == time.February && friday.Month() == time.January {
+					events = append(events, domain.CalendarEvent{
+						StartDate: sunday,
+						EndDate:   sunday,
+						Type:      domain.EventTypeVacationBlock,
+						Title:     "Férias de Janeiro (16 a 31)",
+						Assigned:  janSecondHalfParent,
+						Notes:     "Domingo de encerramento das férias de janeiro",
+					})
+				}
+				if sunday.Month() == time.August && friday.Month() == time.July {
+					events = append(events, domain.CalendarEvent{
+						StartDate: sunday,
+						EndDate:   sunday,
+						Type:      domain.EventTypeVacationBlock,
+						Title:     "Férias de Julho (16 a 31)",
+						Assigned:  julySecondHalfParent,
+						Notes:     "Domingo de encerramento das férias de julho",
+					})
+				}
+				// Fim de semana do Réveillon (sexta em dezembro, domingo em
+				// janeiro do ano seguinte): emite os dias dentro do ano base.
+				// O dia 31/12 fica com o genitor do próximo Réveillon
+				// (alternância), em continuidade com as férias de janeiro
+				// do ano seguinte; um eventual dia 30/12 (sexta) segue a
+				// alternância normal de fins de semana.
+				if friday.Month() == time.December && sunday.Month() == time.January {
+					nextReveillonParent := reveillonParent.Next()
+					for _, day := range []time.Time{friday, saturday, sunday} {
+						if day.Year() != input.Year {
+							continue
+						}
+						if day.Day() == 31 {
+							events = append(events, domain.CalendarEvent{
+								StartDate:  day,
+								EndDate:    day,
+								Type:       domain.EventTypeHoliday,
+								Title:      "Réveillon",
+								Assigned:   nextReveillonParent,
+								Notes:      "Réveillon (alternância anual); continua nas férias de janeiro do ano seguinte",
+								IsOverride: true,
+							})
+						} else {
+							events = append(events, domain.CalendarEvent{
+								StartDate: day,
+								EndDate:   day,
+								Type:      domain.EventTypeWeekend,
+								Title:     "Final de semana",
+								Assigned:  weekendParent,
+							})
+							weekendParent = weekendParent.Next()
+						}
+					}
+				}
 				continue
 			}
 
@@ -338,8 +414,7 @@ func (uc *GenerateScheduleUseCase) Execute(ctx context.Context, input GenerateSc
 				// Feriado no fim de semana: exibe explicitamente e avança a alternância de feriados
 				if h, isHoliday := holidayMap[k]; isHoliday {
 					hasBreakOn[k] = true
-					hParent := holidayParent
-					holidayParent = holidayParent.Next()
+					hParent := holidayParentFor(day, h.Name)
 
 					hTitle := "Feriado em fim de semana"
 					if h.Name != "" {

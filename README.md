@@ -31,7 +31,7 @@ custody-calendar-api/
 
 ## Regras de Negócio Aplicadas
 
--   **Férias (janeiro e julho):** períodos de **01 a 15** e **16 a 31**. Quem permanece no **2º período de janeiro (16 a 31)** assume **01 a 15 de julho**, e quem fica no **1º período de janeiro (01 a 15)** assume **16 a 31 de julho**. Quando há aniversários dentro das férias, o bloco é fatiado em trechos contíguos para manter a ordem cronológica exata. Feriados nas férias são ignorados.
+-   **Férias (janeiro e julho):** períodos de **01 a 15** e **16 a 31**. Julho repete janeiro: quem fica no **1º período de janeiro (01 a 15)** assume **01 a 15 de julho**, e quem fica no **2º período de janeiro (16 a 31)** assume **16 a 31 de julho**. Quando há aniversários dentro das férias, o bloco é fatiado em trechos contíguos para manter a ordem cronológica exata. Feriados nas férias são ignorados.
 
 -   **Sincronização pós-férias:** o primeiro final de semana após o encerramento das férias (em fevereiro e agosto) é sincronizado para o genitor oposto ao que permaneceu na 2ª metade das férias, evitando avanço indevido da fila durante meses de férias ou Natal.
 
