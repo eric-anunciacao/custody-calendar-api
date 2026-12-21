@@ -13,8 +13,16 @@ custody-calendar-api/
     ├── domain/                                  # Entidades, enums e erros de domínio
     │   ├── custody.go
     │   └── errors.go
-    ├── usecase/                                 # Regras de aplicação, sincronização e despacho por formato
+    ├── usecase/                                 # Orquestração: monta o Builder, executa as regras e despacha a exportação
     │   └── generate_schedule.go
+    ├── rules/                                   # Regras de convivência isoladas (ponto de extensão do projeto)
+    │   ├── rules.go                             # Interface Rule e Builder (estado compartilhado)
+    │   ├── config.go                            # Parâmetros das regras (meses de férias, janela do Natal, início do fim de semana)
+    │   ├── vacations.go                         # VacationRule
+    │   ├── birthdays.go                         # BirthdayRule
+    │   ├── christmas.go                         # ChristmasRule
+    │   ├── weekends.go                          # WeekendHolidayRule (fins de semana e feriados)
+    │   └── default.go                           # DefaultRules(): o acordo atual, na ordem de precedência
     ├── interfaceadapter/
     │   ├── http/
     │   │   ├── dto.go                           # Request/response HTTP, validação e conversão
@@ -49,6 +57,63 @@ custody-calendar-api/
 
 
 > **Nota:** confira sempre o termo judicial ou acordo vigente (horários de retirada/devolução, Réveillon e exceções locais) antes do uso oficial.
+
+## Pacote de Regras (`internal/rules`)
+
+As regras de convivência vivem isoladas no pacote `internal/rules`, para que quem reutilizar a API possa adaptar o cronograma à sua realidade sem mexer no orquestrador. O `GenerateScheduleUseCase` apenas monta um `Builder` com os dados de entrada, executa a lista de regras na ordem de precedência e exporta o resultado.
+
+-   **`Rule`**: interface de uma regra isolada — `Name() string` e `Apply(ctx, *Builder) error`. Cada regra lê o estado compartilhado e acrescenta os eventos da sua responsabilidade com `b.Add(...)`. A **ordem da lista é a precedência**: regras posteriores podem sobrepor dias já cobertos (o Natal sobrepõe fins de semana; aniversários sobrepõem o dia nas férias).
+
+-   **`Builder`**: estado compartilhado entre as regras — índices de feriados e aniversários, contadores de alternância de fins de semana e de feriados (incluindo o agrupamento de feriados consecutivos de mesmo nome, como o Carnaval) e consultas prontas (`VacationParentFor`, `IsChristmasPeriod`, `IsWeekendDay`, `HolidayOn`, `BirthdaysOn`).
+
+-   **`Config`**: parâmetros algorítmicos simples das regras padrão — meses de férias e dia de corte, repetição do primeiro mês de férias nos seguintes, janela do Natal e dia de início do fim de semana. `DefaultConfig()` reproduz o acordo descrito acima.
+
+-   **Regras padrão** (`DefaultRules()`), na ordem de precedência: `VacationRule` (blocos de férias), `BirthdayRule` (aniversários), `ChristmasRule` (Natal 24–26/12) e `WeekendHolidayRule` (fins de semana e feriados — juntos, porque interagem: feriado no fim de semana quebra o bloco e avança a alternância de feriados).
+
+### Adaptando as regras
+
+A adaptação acontece na montagem do caso de uso (em `cmd/api/main.go`), com as opções `WithRules(...)` e `WithRuleConfig(...)`. A API HTTP usa o conjunto padrão; quem forca o projeto troca o que precisar:
+
+**Só parâmetros** — outra divisão de férias, sem código de regra novo:
+
+```go
+cfg := rules.DefaultConfig()
+cfg.Vacations = []rules.VacationPeriod{
+    {Month: time.January, SplitDay: 10},
+    {Month: time.July, SplitDay: 10},
+}
+scheduleUC := usecase.NewGenerateScheduleUseCase(exporters, usecase.WithRuleConfig(cfg))
+```
+
+**Trocar ou adicionar uma regra** — por exemplo, Natal sempre com a Mãe:
+
+```go
+type NatalFixoMae struct{}
+
+func (NatalFixoMae) Name() string { return "natal-fixo-mae" }
+
+func (NatalFixoMae) Apply(ctx context.Context, b *rules.Builder) error {
+    b.Add(domain.CalendarEvent{
+        StartDate:  b.Date(12, 24),
+        EndDate:    b.Date(12, 26),
+        Type:       domain.EventTypeHoliday,
+        Title:      "Natal",
+        Assigned:   domain.ParentMother,
+        Notes:      "Natal sempre com a Mãe (acordo da família)",
+        IsOverride: true,
+    })
+    return nil
+}
+
+scheduleUC := usecase.NewGenerateScheduleUseCase(exporters, usecase.WithRules(
+    rules.VacationRule{},
+    rules.BirthdayRule{},
+    NatalFixoMae{},
+    rules.WeekendHolidayRule{},
+))
+```
+
+Regras novas seguem o mesmo formato: implementar `Name` + `Apply`, usar as consultas do `Builder` e entrar na posição de precedência desejada. Nenhuma regra existente precisa mudar. Cada regra pode ser testada isolada, com um `Builder` mínimo — veja os exemplos em `internal/rules/rules_test.go`.
 
 ## Pré-requisitos
 
@@ -169,3 +234,5 @@ Bash
 ```shell
 go test -race ./...
 ```
+
+A suíte inclui o teste de fronteiras de 2027 (`TestGenerate2027Boundaries`, em `internal/usecase`), que garante que nenhum fim de semana do ano fica sem responsável, e testes unitários isolados das regras em `internal/rules/rules_test.go` (paridade do Natal e agrupamento de feriados de vários dias na alternância).
