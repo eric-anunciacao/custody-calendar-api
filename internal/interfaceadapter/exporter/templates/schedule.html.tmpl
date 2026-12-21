@@ -421,12 +421,12 @@
                 </div>
             </div>
             <div class="actions">
-                <button class="btn btn-icon" id="theme-toggle" type="button" onclick="toggleTheme()"
+                <button class="btn btn-icon" id="theme-toggle" type="button"
                         aria-label="Alternar para modo escuro" title="Alternar para modo escuro">
                     <span id="theme-icon" aria-hidden="true"></span>
                 </button>
-                <button class="btn" type="button" onclick="clearFilters()">Limpar Filtros</button>
-                <button class="btn btn-primary" type="button" onclick="window.print()">Imprimir / PDF</button>
+                <button class="btn" type="button" id="btn-clear-filters">Limpar Filtros</button>
+                <button class="btn btn-primary" type="button" id="btn-print">Imprimir / PDF</button>
             </div>
         </div>
     </header>
@@ -596,15 +596,26 @@
         }
     }
 
+    // Em prévias de chat (iframe isolado/origem opaca), acessar localStorage
+    // pode lançar SecurityError. Sem proteção, o erro mata o script inteiro:
+    // tema, filtros e botões param de funcionar. safeStorage nunca lança.
+    const safeStorage = {
+        get(key) { try { return localStorage.getItem(key); } catch (e) { return null; } },
+        set(key, value) { try { localStorage.setItem(key, value); } catch (e) { /* sem persistência na prévia */ } }
+    };
+
     function toggleTheme() {
         const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
-        localStorage.setItem(THEME_KEY, next);
+        safeStorage.set(THEME_KEY, next);
         applyTheme(next);
     }
 
-    const savedTheme = localStorage.getItem(THEME_KEY);
-    const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
-    applyTheme(savedTheme || (prefersDark ? "dark" : "light"));
+    const savedTheme = safeStorage.get(THEME_KEY);
+    try {
+        const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        applyTheme(savedTheme || (prefersDark ? "dark" : "light"));
+    } catch (e) { /* tema é opcional; os filtros não podem depender dele */ }
+    if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
 
     const tbody = document.getElementById("table-body");
     const allRows = Array.from(tbody.querySelectorAll("tr"));
@@ -713,8 +724,13 @@
         applyFilters();
     }
 
-    [elMes, elResp, elDia, elTipo].forEach(el => el.addEventListener("change", applyFilters));
-    elBusca.addEventListener("input", applyFilters);
+    [elMes, elResp, elDia, elTipo].forEach(el => { if (el) el.addEventListener("change", applyFilters); });
+    if (elBusca) elBusca.addEventListener("input", applyFilters);
+    const btnClear = document.getElementById("btn-clear-filters");
+    if (btnClear) btnClear.addEventListener("click", clearFilters);
+    const btnPrint = document.getElementById("btn-print");
+    if (btnPrint) btnPrint.addEventListener("click", function () { window.print(); });
+    applyFilters();
 </script>
 </body>
 </html>
