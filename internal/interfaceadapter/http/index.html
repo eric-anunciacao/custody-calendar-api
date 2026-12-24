@@ -1,0 +1,1194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custody Calendar — Exportador</title>
+    <style>
+        :root {
+            color-scheme: light;
+            --bg: #f4f6f9;
+            --surface: #ffffff;
+            --surface-alt: #f8fafc;
+            --text: #1e293b;
+            --text-muted: #64748b;
+            --border: #e2e8f0;
+            --input-border: #cbd5e1;
+            --shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+            --focus-ring: rgba(37, 99, 235, 0.15);
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --danger: #b91c1c;
+            --danger-bg: #fef2f2;
+            --error: #b91c1c;
+            --father-bg: #dbeafe;
+            --father-text: #1e40af;
+            --mother-bg: #fce7f3;
+            --mother-text: #9d174d;
+            --aniv-bg: #f3e8ff;
+            --aniv-text: #6b21a8;
+        }
+
+        :root[data-theme="dark"] {
+            color-scheme: dark;
+            --bg: #0b1120;
+            --surface: #111827;
+            --surface-alt: #1e293b;
+            --text: #f1f5f9;
+            --text-muted: #94a3b8;
+            --border: #334155;
+            --input-border: #475569;
+            --shadow: 0 4px 12px rgba(0, 0, 0, 0.35);
+            --focus-ring: rgba(96, 165, 250, 0.25);
+            --primary: #3b82f6;
+            --primary-hover: #2563eb;
+            --danger: #fca5a5;
+            --danger-bg: rgba(185, 28, 28, 0.2);
+            --error: #f87171;
+            --father-bg: #1e3a8a;
+            --father-text: #bfdbfe;
+            --mother-bg: #831843;
+            --mother-text: #fbcfe8;
+            --aniv-bg: #581c87;
+            --aniv-text: #e9d5ff;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            padding: 24px;
+            line-height: 1.5;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            transition: background-color 0.2s ease, color 0.2s ease;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 960px;
+            margin: 0 auto;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        header {
+            background: var(--surface);
+            padding: 22px 24px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            margin-bottom: 16px;
+            border: 1px solid var(--border);
+            display: flex;
+            flex-wrap: wrap;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 12px;
+        }
+
+        header h1 {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--text);
+            margin-bottom: 4px;
+        }
+
+        header p {
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .card {
+            background: var(--surface);
+            padding: 22px 24px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            border: 1px solid var(--border);
+            margin-bottom: 16px;
+        }
+
+        .section-header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .section-title {
+            font-size: 0.78rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-muted);
+        }
+
+        .section-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        label {
+            font-size: 0.72rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+        }
+
+        input, select, textarea {
+            width: 100%;
+            padding: 8px 11px;
+            border: 1px solid var(--input-border);
+            border-radius: 8px;
+            font-size: 0.875rem;
+            font-family: inherit;
+            color: var(--text);
+            background: var(--surface);
+            outline: none;
+            transition: border-color 0.15s ease, box-shadow 0.15s ease;
+        }
+
+        input:focus, select:focus, textarea:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 0 2px var(--focus-ring);
+        }
+
+        input[type="date"] {
+            color: var(--text);
+        }
+
+        html[data-theme="dark"] input[type="date"]::-webkit-calendar-picker-indicator {
+            filter: invert(1) brightness(1.1);
+            opacity: 0.9;
+            cursor: pointer;
+        }
+
+        .add-holiday-row {
+            display: grid;
+            grid-template-columns: 170px 1fr auto;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .add-birthday-row {
+            display: grid;
+            grid-template-columns: 1fr 140px 90px 90px auto;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+
+        .table-wrap {
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.875rem;
+        }
+
+        th, td {
+            padding: 9px 12px;
+            border-bottom: 1px solid var(--border);
+            text-align: left;
+            vertical-align: middle;
+        }
+
+        th {
+            background: var(--surface-alt);
+            font-size: 0.72rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: var(--text-muted);
+            white-space: nowrap;
+        }
+
+        tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        tbody tr:hover {
+            background: var(--surface-alt);
+        }
+
+        .empty-row {
+            text-align: center;
+            color: var(--text-muted);
+            padding: 18px 12px;
+        }
+
+        .col-date {
+            width: 155px;
+            white-space: nowrap;
+        }
+
+        .col-owner {
+            width: 130px;
+            white-space: nowrap;
+        }
+
+        .col-num {
+            width: 90px;
+            white-space: nowrap;
+        }
+
+        .col-actions {
+            width: 165px;
+            text-align: right;
+            white-space: nowrap;
+        }
+
+        .row-actions {
+            display: inline-flex;
+            gap: 6px;
+            justify-content: flex-end;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 2px 10px;
+            border-radius: 9999px;
+            font-size: 0.72rem;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .badge-father {
+            background: var(--father-bg);
+            color: var(--father-text);
+        }
+
+        .badge-mother {
+            background: var(--mother-bg);
+            color: var(--mother-text);
+        }
+
+        .badge-child {
+            background: var(--aniv-bg);
+            color: var(--aniv-text);
+        }
+
+        .btn {
+            padding: 8px 16px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--text);
+            font-size: 0.875rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            white-space: nowrap;
+        }
+
+        .btn:hover {
+            background: var(--surface-alt);
+        }
+
+        .btn-primary {
+            background: var(--primary);
+            color: #fff;
+            border-color: var(--primary);
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-hover);
+        }
+
+        .btn-sm {
+            padding: 5px 10px;
+            font-size: 0.78rem;
+        }
+
+        .btn-danger {
+            color: var(--danger);
+            border-color: transparent;
+            background: transparent;
+        }
+
+        .btn-danger:hover {
+            background: var(--danger-bg);
+        }
+
+        .btn-outline-danger {
+            color: var(--danger);
+            border-color: var(--border);
+            background: var(--surface);
+        }
+
+        .btn-outline-danger:hover {
+            background: var(--danger-bg);
+            border-color: var(--danger);
+        }
+
+        .btn-icon {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 38px;
+            height: 36px;
+            padding: 0;
+            flex-shrink: 0;
+        }
+
+        .btn-icon svg {
+            width: 18px;
+            height: 18px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 2;
+            stroke-linecap: round;
+            stroke-linejoin: round;
+        }
+
+        .actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            align-items: center;
+            justify-content: flex-start;
+        }
+
+        .status {
+            margin-top: 10px;
+            font-size: 0.85rem;
+            min-height: 1.2em;
+            color: var(--text-muted);
+        }
+
+        .status.error {
+            color: var(--error);
+            font-weight: 600;
+        }
+
+        .hint {
+            margin-top: 6px;
+            font-size: 0.8rem;
+            color: var(--text-muted);
+        }
+
+        details {
+            margin-top: 12px;
+        }
+
+        summary {
+            cursor: pointer;
+            font-size: 0.82rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        textarea {
+            margin-top: 8px;
+            min-height: 180px;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+            font-size: 0.8rem;
+            line-height: 1.45;
+            background: var(--surface-alt);
+            resize: vertical;
+        }
+
+        footer.doc-footer {
+            margin-top: 18px;
+            padding: 12px 18px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px 14px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        footer.doc-footer a {
+            color: var(--text);
+            text-decoration: none;
+            border-bottom: 1px solid var(--border);
+        }
+
+        footer.doc-footer a:hover {
+            color: var(--primary);
+            border-bottom-color: var(--primary);
+        }
+
+        @media (max-width: 720px) {
+            .add-holiday-row,
+            .add-birthday-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <header>
+        <div>
+            <h1>Cronograma de Convivência</h1>
+            <p>Dispara <code>POST /api/v1/custody-schedules/spreadsheet</code> para visualizar em HTML ou baixar o
+                <code>.xlsx</code>.</p>
+        </div>
+        <button class="btn btn-icon" id="theme-toggle" type="button"
+                aria-label="Alternar para modo escuro" title="Alternar para modo escuro">
+            <span id="theme-icon" aria-hidden="true"></span>
+        </button>
+    </header>
+
+    <form id="schedule-form">
+        <!-- Parâmetros principais -->
+        <section class="card">
+            <div class="section-header">
+                <span class="section-title">Parâmetros do Cronograma</span>
+                <div class="section-actions">
+                    <button type="button" class="btn btn-sm" id="btn-sync-year"
+                            title="Atualiza o ano das datas dos feriados e das datas especiais sem apagar suas edições">
+                        Ajustar datas para o ano
+                    </button>
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="field">
+                    <label for="year">Ano base</label>
+                    <input id="year" type="number" min="1900" max="2100" value="2027" required>
+                </div>
+                <div class="field">
+                    <label for="first_weekend_parent">1º fim de semana</label>
+                    <select id="first_weekend_parent">
+                        <option value="PAI" selected>PAI</option>
+                        <option value="MÃE">MÃE</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="first_holiday_parent">1º feriado</label>
+                    <select id="first_holiday_parent">
+                        <option value="PAI" selected>PAI</option>
+                        <option value="MÃE">MÃE</option>
+                    </select>
+                </div>
+                <div class="field">
+                    <label for="reveillon_parent">Réveillon</label>
+                    <select id="reveillon_parent">
+                        <option value="PAI" selected>PAI</option>
+                        <option value="MÃE">MÃE</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="field">
+                    <label for="mothers_day_date">Dia das Mães</label>
+                    <input id="mothers_day_date" type="date" value="2027-05-09" required>
+                </div>
+                <div class="field">
+                    <label for="fathers_day_date">Dia dos Pais</label>
+                    <input id="fathers_day_date" type="date" value="2027-08-08" required>
+                </div>
+            </div>
+            <p class="hint">Ao alterar o <strong>Ano base</strong>, use <em>"Ajustar datas para o ano"</em> se quiser
+                atualizar explicitamente o ano dos feriados e datas especiais (preservando os nomes e dias que você já
+                editou).</p>
+        </section>
+
+        <!-- Tabela de Feriados -->
+        <section class="card">
+            <div class="section-header">
+                <span class="section-title">Feriados (<span id="holiday-count">0</span>)</span>
+                <div class="section-actions">
+                    <button type="button" class="btn btn-sm" id="btn-sort-holidays">Ordenar por data</button>
+                    <button type="button" class="btn btn-sm" id="btn-reset-holidays">Restaurar 2027</button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" id="btn-clear-holidays">Limpar lista
+                    </button>
+                </div>
+            </div>
+
+            <div class="add-holiday-row">
+                <input type="date" id="new-holiday-date" value="2027-06-24" aria-label="Data do novo feriado">
+                <input type="text" id="new-holiday-name" placeholder="Nome do feriado (ex.: Carnaval)"
+                       aria-label="Nome do novo feriado">
+                <button type="button" class="btn btn-primary" id="btn-add-holiday">Incluir</button>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th class="col-date">Data</th>
+                        <th>Nome</th>
+                        <th class="col-actions">Ações</th>
+                    </tr>
+                    </thead>
+                    <tbody id="holidays-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Tabela de Aniversários -->
+        <section class="card">
+            <div class="section-header">
+                <span class="section-title">Aniversários (<span id="birthday-count">0</span>)</span>
+                <div class="section-actions">
+                    <button type="button" class="btn btn-sm" id="btn-sort-birthdays">Ordenar por mês/dia</button>
+                    <button type="button" class="btn btn-sm" id="btn-reset-birthdays">Restaurar exemplo</button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" id="btn-clear-birthdays">Limpar lista
+                    </button>
+                </div>
+            </div>
+
+            <div class="add-birthday-row">
+                <input type="text" id="new-bday-person" placeholder="Pessoa (ex.: Gabriel)" aria-label="Nome da pessoa">
+                <select id="new-bday-owner" aria-label="Vínculo">
+                    <option value="FILHO">FILHO</option>
+                    <option value="FILHA">FILHA</option>
+                    <option value="PAI">PAI</option>
+                    <option value="MÃE">MÃE</option>
+                </select>
+                <input type="number" id="new-bday-month" min="1" max="12" placeholder="Mês"
+                       aria-label="Mês do aniversário">
+                <input type="number" id="new-bday-day" min="1" max="31" placeholder="Dia"
+                       aria-label="Dia do aniversário">
+                <button type="button" class="btn btn-primary" id="btn-add-birthday">Incluir</button>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                    <tr>
+                        <th>Pessoa</th>
+                        <th class="col-owner">Vínculo</th>
+                        <th class="col-num">Mês</th>
+                        <th class="col-num">Dia</th>
+                        <th class="col-actions">Ações</th>
+                    </tr>
+                    </thead>
+                    <tbody id="birthdays-tbody"></tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Ações finais e prévia JSON -->
+        <section class="card">
+            <div class="actions">
+                <button type="button" id="btn-html" class="btn">Visualizar HTML</button>
+                <button type="submit" id="btn-xlsx" class="btn btn-primary">Baixar .xlsx</button>
+            </div>
+
+            <div id="status" class="status" role="status"></div>
+
+            <details>
+                <summary>Ver JSON completo do payload que será enviado</summary>
+                <textarea id="json-preview" readonly spellcheck="false"></textarea>
+            </details>
+        </section>
+    </form>
+
+    {{ if .Footer.HasFooter }}
+    <footer class="doc-footer">
+        <div>
+            {{ if .Footer.AuthorName }}
+            <span>Criado por </span>
+            {{ if .Footer.AuthorURL }}
+            <a href="{{ .Footer.AuthorURL }}" target="_blank" rel="noopener noreferrer">{{ .Footer.AuthorName }}</a>
+            {{ else }}
+            <span>{{ .Footer.AuthorName }}</span>
+            {{ end }}
+            {{ end }}
+            {{ if .Footer.AuthorEmail }}
+            <span> &middot; <a href="mailto:{{ .Footer.AuthorEmail }}">{{ .Footer.AuthorEmail }}</a></span>
+            {{ end }}
+        </div>
+
+        {{ if or .Footer.RepoName .Footer.RepoURL }}
+        <div>
+            <span>Repositório: </span>
+            {{ if .Footer.RepoURL }}
+            <a href="{{ .Footer.RepoURL }}" target="_blank" rel="noopener noreferrer">{{ if .Footer.RepoName }}{{
+                .Footer.RepoName }}{{ else }}{{ .Footer.RepoURL }}{{ end }}</a>
+            {{ else }}
+            <span>{{ .Footer.RepoName }}</span>
+            {{ end }}
+        </div>
+        {{ end }}
+    </footer>
+    {{ end }}
+</div>
+
+<script>
+    const THEME_KEY = "custody-theme";
+    const root = document.documentElement;
+    const themeBtn = document.getElementById("theme-toggle");
+    const themeIcon = document.getElementById("theme-icon");
+
+    const SUN_SVG = `
+      <svg viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="4"></circle>
+        <path d="M12 2v2"></path>
+        <path d="M12 20v2"></path>
+        <path d="m4.93 4.93 1.41 1.41"></path>
+        <path d="m17.66 17.66 1.41 1.41"></path>
+        <path d="M2 12h2"></path>
+        <path d="M20 12h2"></path>
+        <path d="m6.34 17.66-1.41 1.41"></path>
+        <path d="m19.07 4.93-1.41 1.41"></path>
+      </svg>
+    `;
+
+    const MOON_SVG = `
+      <svg viewBox="0 0 24 24">
+        <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"></path>
+      </svg>
+    `;
+
+    function applyTheme(theme) {
+        if (theme === "dark") {
+            root.setAttribute("data-theme", "dark");
+            themeIcon.innerHTML = SUN_SVG;
+            themeBtn.setAttribute("aria-label", "Alternar para modo claro");
+            themeBtn.setAttribute("title", "Alternar para modo claro");
+        } else {
+            root.removeAttribute("data-theme");
+            themeIcon.innerHTML = MOON_SVG;
+            themeBtn.setAttribute("aria-label", "Alternar para modo escuro");
+            themeBtn.setAttribute("title", "Alternar para modo escuro");
+        }
+    }
+
+    const safeStorage = {
+        get(key) {
+            try {
+                return localStorage.getItem(key);
+            } catch (e) {
+                return null;
+            }
+        },
+        set(key, value) {
+            try {
+                localStorage.setItem(key, value);
+            } catch (e) { /* sem persistência */
+            }
+        }
+    };
+
+    function toggleTheme() {
+        const next = root.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        safeStorage.set(THEME_KEY, next);
+        applyTheme(next);
+    }
+
+    const savedTheme = safeStorage.get(THEME_KEY);
+    try {
+        const prefersDark = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches;
+        applyTheme(savedTheme || (prefersDark ? "dark" : "light"));
+    } catch (e) { /* tema opcional */
+    }
+    if (themeBtn) themeBtn.addEventListener("click", toggleTheme);
+
+    const ENDPOINT = "/api/v1/custody-schedules/spreadsheet";
+
+    const DEFAULT_HOLIDAYS = [
+        {date: "2027-01-01", name: "Confraternização Universal"},
+        {date: "2027-01-25", name: "Aniversário de São Paulo"},
+        {date: "2027-02-08", name: "Carnaval"},
+        {date: "2027-02-09", name: "Carnaval"},
+        {date: "2027-03-26", name: "Paixão de Cristo (Sexta-feira Santa)"},
+        {date: "2027-04-21", name: "Tiradentes"},
+        {date: "2027-05-01", name: "Dia Mundial do Trabalho"},
+        {date: "2027-05-27", name: "Corpus Christi"},
+        {date: "2027-07-09", name: "Revolução Constitucionalista de 1932"},
+        {date: "2027-09-07", name: "Independência do Brasil"},
+        {date: "2027-10-12", name: "Nossa Senhora Aparecida"},
+        {date: "2027-11-02", name: "Finados"},
+        {date: "2027-11-15", name: "Proclamação da República"},
+        {date: "2027-11-20", name: "Dia Nacional de Zumbi e da Consciência Negra"},
+        {date: "2027-12-25", name: "Natal"}
+    ];
+
+    const DEFAULT_BIRTHDAYS = [
+        {person: "Gabriel", owner: "FILHO", month: 5, day: 27},
+        {person: "Joana", owner: "FILHA", month: 9, day: 28},
+        {person: "João", owner: "PAI", month: 2, day: 18},
+        {person: "Maria", owner: "MÃE", month: 10, day: 27}
+    ];
+
+    let holidays = structuredClone(DEFAULT_HOLIDAYS);
+    let birthdays = structuredClone(DEFAULT_BIRTHDAYS);
+    let editingHolidayIndex = null;
+    let editingBirthdayIndex = null;
+
+    const form = document.getElementById("schedule-form");
+    const yearEl = document.getElementById("year");
+    const mothersDayEl = document.getElementById("mothers_day_date");
+    const fathersDayEl = document.getElementById("fathers_day_date");
+    const statusEl = document.getElementById("status");
+    const previewEl = document.getElementById("json-preview");
+
+    const holidaysTbody = document.getElementById("holidays-tbody");
+    const holidayCountEl = document.getElementById("holiday-count");
+    const newHolidayDateEl = document.getElementById("new-holiday-date");
+    const newHolidayNameEl = document.getElementById("new-holiday-name");
+
+    const birthdaysTbody = document.getElementById("birthdays-tbody");
+    const birthdayCountEl = document.getElementById("birthday-count");
+    const newBdayPersonEl = document.getElementById("new-bday-person");
+    const newBdayOwnerEl = document.getElementById("new-bday-owner");
+    const newBdayMonthEl = document.getElementById("new-bday-month");
+    const newBdayDayEl = document.getElementById("new-bday-day");
+
+    function setStatus(msg, isError = false) {
+        statusEl.textContent = msg;
+        statusEl.className = isError ? "status error" : "status";
+    }
+
+    function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, c => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#39;"
+        }[c]));
+    }
+
+    function formatDateBR(isoDate) {
+        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(isoDate).trim());
+        if (!match) return String(isoDate);
+        return `${match[3]}/${match[2]}/${match[1]}`;
+    }
+
+    function parseDateBR(brDate) {
+        const match = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(String(brDate).trim());
+        if (!match) return null;
+        const day = Number(match[1]);
+        const month = Number(match[2]);
+        const year = Number(match[3]);
+        const dt = new Date(Date.UTC(year, month - 1, day));
+        if (
+            dt.getUTCFullYear() !== year ||
+            dt.getUTCMonth() !== month - 1 ||
+            dt.getUTCDate() !== day
+        ) {
+            return null;
+        }
+        return `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+    }
+
+    function toIsoDate(value) {
+        const trimmed = String(value).trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+        return parseDateBR(trimmed);
+    }
+
+    function dateSortKey(value) {
+        return toIsoDate(value) || String(value);
+    }
+
+    function ownerBadgeClass(owner) {
+        if (owner === "PAI") return "badge-father";
+        if (owner === "MÃE") return "badge-mother";
+        return "badge-child";
+    }
+
+    function replaceDateYear(isoDate, newYear) {
+        const iso = toIsoDate(isoDate);
+        if (!iso || !/^\d{4}-\d{2}-\d{2}$/.test(iso)) return isoDate;
+        return `${newYear}${iso.slice(4)}`;
+    }
+
+    function buildPayload() {
+        const year = Number(yearEl.value);
+        if (!Number.isInteger(year) || year < 1900 || year > 2100) {
+            throw new Error("Ano base inválido.");
+        }
+
+        return {
+            year,
+            first_weekend_parent: document.getElementById("first_weekend_parent").value,
+            first_holiday_parent: document.getElementById("first_holiday_parent").value,
+            reveillon_parent: document.getElementById("reveillon_parent").value,
+            mothers_day_date: mothersDayEl.value,
+            fathers_day_date: fathersDayEl.value,
+            holidays: holidays.map(h => ({date: toIsoDate(h.date) || h.date, name: h.name})),
+            birthdays: birthdays.map(b => ({person: b.person, owner: b.owner, month: b.month, day: b.day}))
+        };
+    }
+
+    function updatePreview() {
+        try {
+            previewEl.value = JSON.stringify(buildPayload(), null, 2);
+        } catch {
+            previewEl.value = "";
+        }
+    }
+
+    function renderHolidays() {
+        holidaysTbody.innerHTML = "";
+        if (holidays.length === 0) {
+            holidaysTbody.innerHTML = `<tr><td colspan="3" class="empty-row">Nenhum feriado cadastrado.</td></tr>`;
+        } else {
+            holidays.forEach((item, idx) => {
+                const tr = document.createElement("tr");
+                if (editingHolidayIndex === idx) {
+                    tr.innerHTML = `
+                        <td class="col-date"><input type="date" id="edit-holiday-date" value="${escapeHtml(toIsoDate(item.date) || item.date)}"></td>
+                        <td><input type="text" id="edit-holiday-name" value="${escapeHtml(item.name)}"></td>
+                        <td class="col-actions">
+                            <div class="row-actions">
+                                <button type="button" class="btn btn-sm btn-primary" data-h-action="save" data-idx="${idx}">Salvar</button>
+                                <button type="button" class="btn btn-sm" data-h-action="cancel" data-idx="${idx}">Cancelar</button>
+                            </div>
+                        </td>
+                    `;
+                } else {
+                    tr.innerHTML = `
+                        <td class="col-date">${escapeHtml(formatDateBR(item.date))}</td>
+                        <td>${escapeHtml(item.name)}</td>
+                        <td class="col-actions">
+                            <div class="row-actions">
+                                <button type="button" class="btn btn-sm" data-h-action="edit" data-idx="${idx}">Editar</button>
+                                <button type="button" class="btn btn-sm btn-danger" data-h-action="delete" data-idx="${idx}">Remover</button>
+                            </div>
+                        </td>
+                    `;
+                }
+                holidaysTbody.appendChild(tr);
+            });
+        }
+        holidayCountEl.textContent = String(holidays.length);
+        updatePreview();
+    }
+
+    function renderBirthdays() {
+        birthdaysTbody.innerHTML = "";
+        if (birthdays.length === 0) {
+            birthdaysTbody.innerHTML = `<tr><td colspan="5" class="empty-row">Nenhum aniversário cadastrado.</td></tr>`;
+        } else {
+            birthdays.forEach((item, idx) => {
+                const tr = document.createElement("tr");
+                if (editingBirthdayIndex === idx) {
+                    tr.innerHTML = `
+                        <td><input type="text" id="edit-bday-person" value="${escapeHtml(item.person)}"></td>
+                        <td class="col-owner">
+                            <select id="edit-bday-owner">
+                                <option value="FILHO" ${item.owner === "FILHO" ? "selected" : ""}>FILHO</option>
+                                <option value="FILHA" ${item.owner === "FILHA" ? "selected" : ""}>FILHA</option>
+                                <option value="PAI" ${item.owner === "PAI" ? "selected" : ""}>PAI</option>
+                                <option value="MÃE" ${item.owner === "MÃE" ? "selected" : ""}>MÃE</option>
+                            </select>
+                        </td>
+                        <td class="col-num"><input type="number" id="edit-bday-month" min="1" max="12" value="${item.month}"></td>
+                        <td class="col-num"><input type="number" id="edit-bday-day" min="1" max="31" value="${item.day}"></td>
+                        <td class="col-actions">
+                            <div class="row-actions">
+                                <button type="button" class="btn btn-sm btn-primary" data-b-action="save" data-idx="${idx}">Salvar</button>
+                                <button type="button" class="btn btn-sm" data-b-action="cancel" data-idx="${idx}">Cancelar</button>
+                            </div>
+                        </td>
+                    `;
+                } else {
+                    tr.innerHTML = `
+                        <td>${escapeHtml(item.person)}</td>
+                        <td class="col-owner"><span class="badge ${ownerBadgeClass(item.owner)}">${escapeHtml(item.owner)}</span></td>
+                        <td class="col-num">${String(item.month).padStart(2, "0")}</td>
+                        <td class="col-num">${String(item.day).padStart(2, "0")}</td>
+                        <td class="col-actions">
+                            <div class="row-actions">
+                                <button type="button" class="btn btn-sm" data-b-action="edit" data-idx="${idx}">Editar</button>
+                                <button type="button" class="btn btn-sm btn-danger" data-b-action="delete" data-idx="${idx}">Remover</button>
+                            </div>
+                        </td>
+                    `;
+                }
+                birthdaysTbody.appendChild(tr);
+            });
+        }
+        birthdayCountEl.textContent = String(birthdays.length);
+        updatePreview();
+    }
+
+    function validateMonthDay(month, day) {
+        if (!Number.isInteger(month) || month < 1 || month > 12) return "Mês deve estar entre 1 e 12.";
+        if (!Number.isInteger(day) || day < 1 || day > 31) return "Dia deve estar entre 1 e 31.";
+        return null;
+    }
+
+    // Eventos: Ajustar datas para o ano base (explícito, sem sobrescrita silenciosa)
+    document.getElementById("btn-sync-year").addEventListener("click", () => {
+        const year = Number(yearEl.value);
+        if (!Number.isInteger(year) || year < 1900 || year > 2100) {
+            setStatus("Informe um ano base válido entre 1900 e 2100.", true);
+            return;
+        }
+        const yStr = String(year);
+        mothersDayEl.value = replaceDateYear(mothersDayEl.value, yStr);
+        fathersDayEl.value = replaceDateYear(fathersDayEl.value, yStr);
+        newHolidayDateEl.value = replaceDateYear(newHolidayDateEl.value, yStr);
+        holidays = holidays.map(h => ({date: replaceDateYear(h.date, yStr), name: h.name}));
+        editingHolidayIndex = null;
+        renderHolidays();
+        setStatus(`Ano das datas atualizado para ${yStr}. Confira feriados móveis (Carnaval, Páscoa, Corpus Christi, Dia das Mães e Dia dos Pais).`);
+    });
+
+    // Eventos: Feriados
+    document.getElementById("btn-add-holiday").addEventListener("click", () => {
+        const date = toIsoDate(newHolidayDateEl.value);
+        const name = newHolidayNameEl.value.trim();
+        if (!date || !name) {
+            setStatus("Preencha data e nome para incluir um feriado.", true);
+            return;
+        }
+        holidays.push({date, name});
+        editingHolidayIndex = null;
+        newHolidayNameEl.value = "";
+        setStatus(`Feriado incluído: ${formatDateBR(date)} — ${name}`);
+        renderHolidays();
+    });
+
+    holidaysTbody.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-h-action]");
+        if (!btn) return;
+        const action = btn.dataset.hAction;
+        const idx = Number(btn.dataset.idx);
+
+        if (action === "edit") {
+            editingHolidayIndex = idx;
+            setStatus("");
+            renderHolidays();
+        } else if (action === "cancel") {
+            editingHolidayIndex = null;
+            setStatus("");
+            renderHolidays();
+        } else if (action === "save") {
+            const date = toIsoDate(document.getElementById("edit-holiday-date").value);
+            const name = document.getElementById("edit-holiday-name").value.trim();
+            if (!date || !name) {
+                setStatus("Data e nome são obrigatórios ao salvar feriado.", true);
+                return;
+            }
+            holidays[idx] = {date, name};
+            editingHolidayIndex = null;
+            setStatus(`Feriado atualizado: ${formatDateBR(date)} — ${name}`);
+            renderHolidays();
+        } else if (action === "delete") {
+            const removed = holidays[idx];
+            holidays.splice(idx, 1);
+            if (editingHolidayIndex === idx) editingHolidayIndex = null;
+            setStatus(`Feriado removido: ${formatDateBR(removed.date)} — ${removed.name}`);
+            renderHolidays();
+        }
+    });
+
+    document.getElementById("btn-sort-holidays").addEventListener("click", () => {
+        holidays.sort((a, b) => dateSortKey(a.date).localeCompare(dateSortKey(b.date)) || a.name.localeCompare(b.name));
+        editingHolidayIndex = null;
+        setStatus("Feriados ordenados por data.");
+        renderHolidays();
+    });
+
+    document.getElementById("btn-reset-holidays").addEventListener("click", () => {
+        holidays = structuredClone(DEFAULT_HOLIDAYS);
+        editingHolidayIndex = null;
+        setStatus("Feriados restaurados para o exemplo de 2027.");
+        renderHolidays();
+    });
+
+    document.getElementById("btn-clear-holidays").addEventListener("click", () => {
+        holidays = [];
+        editingHolidayIndex = null;
+        setStatus("Lista de feriados limpa.");
+        renderHolidays();
+    });
+
+    // Eventos: Aniversários
+    document.getElementById("btn-add-birthday").addEventListener("click", () => {
+        const person = newBdayPersonEl.value.trim();
+        const owner = newBdayOwnerEl.value;
+        const month = Number(newBdayMonthEl.value);
+        const day = Number(newBdayDayEl.value);
+
+        if (!person) {
+            setStatus("Informe o nome da pessoa para incluir um aniversário.", true);
+            return;
+        }
+        const err = validateMonthDay(month, day);
+        if (err) {
+            setStatus(err, true);
+            return;
+        }
+        birthdays.push({person, owner, month, day});
+        editingBirthdayIndex = null;
+        newBdayPersonEl.value = "";
+        newBdayMonthEl.value = "";
+        newBdayDayEl.value = "";
+        setStatus(`Aniversário incluído: ${person} (${String(day).padStart(2, "0")}/${String(month).padStart(2, "0")})`);
+        renderBirthdays();
+    });
+
+    birthdaysTbody.addEventListener("click", (e) => {
+        const btn = e.target.closest("button[data-b-action]");
+        if (!btn) return;
+        const action = btn.dataset.bAction;
+        const idx = Number(btn.dataset.idx);
+
+        if (action === "edit") {
+            editingBirthdayIndex = idx;
+            setStatus("");
+            renderBirthdays();
+        } else if (action === "cancel") {
+            editingBirthdayIndex = null;
+            setStatus("");
+            renderBirthdays();
+        } else if (action === "save") {
+            const person = document.getElementById("edit-bday-person").value.trim();
+            const owner = document.getElementById("edit-bday-owner").value;
+            const month = Number(document.getElementById("edit-bday-month").value);
+            const day = Number(document.getElementById("edit-bday-day").value);
+
+            if (!person) {
+                setStatus("Nome da pessoa é obrigatório ao salvar aniversário.", true);
+                return;
+            }
+            const err = validateMonthDay(month, day);
+            if (err) {
+                setStatus(err, true);
+                return;
+            }
+            birthdays[idx] = {person, owner, month, day};
+            editingBirthdayIndex = null;
+            setStatus(`Aniversário atualizado: ${person}`);
+            renderBirthdays();
+        } else if (action === "delete") {
+            const removed = birthdays[idx];
+            birthdays.splice(idx, 1);
+            if (editingBirthdayIndex === idx) editingBirthdayIndex = null;
+            setStatus(`Aniversário removido: ${removed.person}`);
+            renderBirthdays();
+        }
+    });
+
+    document.getElementById("btn-sort-birthdays").addEventListener("click", () => {
+        birthdays.sort((a, b) => (a.month - b.month) || (a.day - b.day) || a.person.localeCompare(b.person));
+        editingBirthdayIndex = null;
+        setStatus("Aniversários ordenados por mês e dia.");
+        renderBirthdays();
+    });
+
+    document.getElementById("btn-reset-birthdays").addEventListener("click", () => {
+        birthdays = structuredClone(DEFAULT_BIRTHDAYS);
+        editingBirthdayIndex = null;
+        setStatus("Aniversários restaurados para o exemplo.");
+        renderBirthdays();
+    });
+
+    document.getElementById("btn-clear-birthdays").addEventListener("click", () => {
+        birthdays = [];
+        editingBirthdayIndex = null;
+        setStatus("Lista de aniversários limpa.");
+        renderBirthdays();
+    });
+
+    // Atualiza prévia JSON quando parâmetros mudam
+    [
+        yearEl,
+        document.getElementById("first_weekend_parent"),
+        document.getElementById("first_holiday_parent"),
+        document.getElementById("reveillon_parent"),
+        mothersDayEl,
+        fathersDayEl
+    ].forEach(el => {
+        el.addEventListener("input", updatePreview);
+        el.addEventListener("change", updatePreview);
+    });
+
+    // Exportação para a API
+    async function requestExport(format) {
+        const payload = buildPayload();
+        setStatus(`Gerando ${format.toUpperCase()}...`);
+
+        const resp = await fetch(`${ENDPOINT}?format=${encodeURIComponent(format)}`, {
+            method: "POST",
+            headers: {"Content-Type": "application/json"},
+            body: JSON.stringify(payload)
+        });
+
+        if (!resp.ok) {
+            const text = await resp.text();
+            throw new Error(`Erro ${resp.status}: ${text || resp.statusText}`);
+        }
+
+        if (format === "html") {
+            const html = await resp.text();
+            const win = window.open("", "_blank");
+            if (!win) {
+                throw new Error("Pop-up bloqueado pelo navegador ao abrir o HTML.");
+            }
+            win.document.open();
+            win.document.write(html);
+            win.document.close();
+            setStatus("HTML aberto em nova aba.");
+            return;
+        }
+
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `agenda-${payload.year}.xlsx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        setStatus(`Download iniciado: agenda-${payload.year}.xlsx`);
+    }
+
+    document.getElementById("btn-html").addEventListener("click", async () => {
+        try {
+            await requestExport("html");
+        } catch (err) {
+            setStatus(err.message, true);
+        }
+    });
+
+    form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+        try {
+            await requestExport("xlsx");
+        } catch (err) {
+            setStatus(err.message, true);
+        }
+    });
+
+    renderHolidays();
+    renderBirthdays();
+</script>
+</body>
+</html>

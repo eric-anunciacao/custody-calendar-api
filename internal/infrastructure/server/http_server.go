@@ -50,7 +50,7 @@ func NewHTTPServer(cfg Config, logger *slog.Logger, handler *adapterhttp.Schedul
 
 func (s *HTTPServer) Run(ctx context.Context) error {
 	mux := http.NewServeMux()
-	mux.HandleFunc("POST /api/v1/custody-schedules/spreadsheet", s.handler.Generate)
+	s.handler.RegisterRoutes(mux)
 
 	srv := &http.Server{
 		Addr:         s.cfg.Addr,

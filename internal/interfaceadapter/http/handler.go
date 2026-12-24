@@ -1,6 +1,7 @@
 package http
 
 import (
+	"custody-calendar-api/internal/interfaceadapter/exporter"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -19,24 +20,31 @@ const htmlContentType = "text/html; charset=utf-8"
 type ScheduleHandler struct {
 	useCase *usecase.GenerateScheduleUseCase
 	loc     *time.Location
+	ui      *UIHandler
 }
 
-func NewScheduleHandler(uc *usecase.GenerateScheduleUseCase, loc *time.Location) *ScheduleHandler {
+func NewScheduleHandlerWithUI(uc *usecase.GenerateScheduleUseCase, loc *time.Location, footer exporter.FooterInfo) *ScheduleHandler {
 	if loc == nil {
 		loc = time.UTC
 	}
 	return &ScheduleHandler{
 		useCase: uc,
 		loc:     loc,
+		ui:      NewUIHandler(footer),
 	}
+}
+
+func (h *ScheduleHandler) RegisterRoutes(mux *http.ServeMux) {
+	if h.ui == nil {
+		h.ui = NewUIHandler(exporter.FooterInfo{})
+	}
+	mux.Handle("GET /", h.ui)
+	mux.HandleFunc("POST /api/v1/custody-schedules/spreadsheet", h.Generate)
 }
 
 func (h *ScheduleHandler) Generate(w http.ResponseWriter, r *http.Request) {
 	defer func(Body io.ReadCloser) {
-		err := Body.Close()
-		if err != nil {
-
-		}
+		_ = Body.Close()
 	}(r.Body)
 
 	// Limita payload a 1 MB por segurança
