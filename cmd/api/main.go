@@ -39,7 +39,7 @@ func main() {
 		usecase.ExportFormatXLSX: exporter.NewExcelizeExporter(footerInfo),
 		usecase.ExportFormatHTML: exporter.NewHTMLExporter(footerInfo),
 	})
-	scheduleHandler := adapterhttp.NewScheduleHandler(scheduleUC, loc)
+	scheduleHandler := adapterhttp.NewScheduleHandlerWithUI(scheduleUC, loc, footerInfo)
 
 	httpSrv := server.NewHTTPServer(server.Config{
 		Addr: os.Getenv("SERVER_ADDR"),
